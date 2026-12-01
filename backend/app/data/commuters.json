@@ -1,0 +1,74 @@
+[
+  {
+    "commuter_id": "demo_user_001",
+    "display_label": "Commuter A (Student)",
+    "origin_station": "Civil Court Interchange",
+    "destination_area": "Hinjawadi Phase 1",
+    "departure_window": "18:00-18:30",
+    "seats": 2,
+    "estimated_total_fare_inr": 150,
+    "estimated_solo_fare_inr": 150,
+    "mode": "Shared Auto / Cab",
+    "source": "simulated"
+  },
+  {
+    "commuter_id": "demo_user_002",
+    "display_label": "Commuter B (IT Professional)",
+    "origin_station": "Civil Court Interchange",
+    "destination_area": "Hinjawadi Phase 1",
+    "departure_window": "18:00-18:30",
+    "seats": 1,
+    "estimated_total_fare_inr": 150,
+    "estimated_solo_fare_inr": 150,
+    "mode": "Shared Auto / Cab",
+    "source": "simulated"
+  },
+  {
+    "commuter_id": "demo_user_003",
+    "display_label": "Commuter C (Analyst)",
+    "origin_station": "Shivajinagar",
+    "destination_area": "Hinjawadi Phase 1",
+    "departure_window": "09:00-09:30",
+    "seats": 2,
+    "estimated_total_fare_inr": 160,
+    "estimated_solo_fare_inr": 160,
+    "mode": "Shared Cab",
+    "source": "simulated"
+  },
+  {
+    "commuter_id": "demo_user_004",
+    "display_label": "Commuter D (Researcher)",
+    "origin_station": "Swargate",
+    "destination_area": "Kothrud / Vanaz",
+    "departure_window": "18:00-18:30",
+    "seats": 2,
+    "estimated_total_fare_inr": 90,
+    "estimated_solo_fare_inr": 90,
+    "mode": "Shared Auto",
+    "source": "simulated"
+  },
+  {
+    "commuter_id": "demo_user_005",
+    "display_label": "Commuter E (Designer)",
+    "origin_station": "Vanaz",
+    "destination_area": "Baner / Balewadi",
+    "departure_window": "09:00-09:30",
+    "seats": 1,
+    "estimated_total_fare_inr": 120,
+    "estimated_solo_fare_inr": 120,
+    "mode": "Shared Auto",
+    "source": "simulated"
+  },
+  {
+    "commuter_id": "demo_user_006",
+    "display_label": "Commuter F (Engineer)",
+    "origin_station": "PCMC",
+    "destination_area": "Hinjawadi Phase 2",
+    "departure_window": "09:00-09:30",
+    "seats": 2,
+    "estimated_total_fare_inr": 140,
+    "estimated_solo_fare_inr": 140,
+    "mode": "Shared Cab",
+    "source": "simulated"
+  }
+]
