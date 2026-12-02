@@ -69,9 +69,9 @@ export default function HeroSection({ onPlanClick, onExploreClick }) {
         ) : (
           <StaticHeroFallback />
         )}
-        {/* Soft left-side scrim for text legibility; keep right/center bright & vibrant */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0B1020]/85 via-[#0B1020]/35 to-transparent pointer-events-none" />
-        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0B1020] to-transparent pointer-events-none" />
+        {/* Left-only readability scrim so white hero text stays crisp over the bright daytime 3D city */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0B1020]/90 via-[#0B1020]/50 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0B1020] to-transparent pointer-events-none" />
       </div>
 
       {/* Floating Station Labels */}
