@@ -39,7 +39,7 @@ export default function TopNav({
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
         scrolled
           ? "bg-[#0B1020]/90 backdrop-blur-xl border-b border-[#E83E8C]/20 shadow-lg shadow-[#070B16]/60"
-          : "bg-[#0B1020]/45 backdrop-blur-md border-b border-white/5"
+          : "bg-gradient-to-b from-[#0B1020]/70 to-transparent border-b border-transparent"
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">

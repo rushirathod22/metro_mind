@@ -342,14 +342,34 @@ function ViaductAndTracks() {
         </mesh>
       ))}
 
-      {/* Urban Ground & Greenery Lawn */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.2, 0]}>
-        <planeGeometry args={[90, 46]} />
-        <meshStandardMaterial color="#1E293B" roughness={0.88} />
+      {/* Urban Ground & Lush Grassy Riverbank */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.2, -3]}>
+        <planeGeometry args={[90, 32]} />
+        <meshStandardMaterial color="#182C25" roughness={0.9} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.18, 4.5]}>
-        <planeGeometry args={[90, 4.5]} />
-        <meshStandardMaterial color="#1E3A5F" metalness={0.65} roughness={0.22} />
+      {/* Stone River Embankment Wall */}
+      <mesh position={[0, -1.98, 2.5]}>
+        <boxGeometry args={[90, 0.45, 0.35]} />
+        <meshStandardMaterial color="#64748B" roughness={0.8} />
+      </mesh>
+      {/* Shimmering Mula-Mutha River with Golden & Pink Sunset Reflections */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.14, 6.2]}>
+        <planeGeometry args={[90, 7.2]} />
+        <meshStandardMaterial
+          color="#1E3A5F"
+          emissive="#1E293B"
+          emissiveIntensity={0.35}
+          metalness={0.85}
+          roughness={0.14}
+        />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.8, -2.12, 4.6]}>
+        <planeGeometry args={[28, 1.4]} />
+        <meshBasicMaterial color="#E83E8C" transparent opacity={0.16} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.5, -2.11, 5.4]}>
+        <planeGeometry args={[18, 0.7]} />
+        <meshBasicMaterial color="#F59E6C" transparent opacity={0.18} />
       </mesh>
     </group>
   );
@@ -423,12 +443,20 @@ function PuneHillAndCity({ reducedMotion }) {
         </group>
       ))}
 
-      {/* Urban Greenery / Trees along the Corridor */}
+      {/* Lush Rounded Trees along the Riverbank */}
       {trees.map((tr, i) => (
-        <group key={`tree-${i}`} position={[tr.x, -1.75, tr.z]}>
-          <mesh>
-            <dodecahedronGeometry args={[tr.s, 0]} />
-            <meshStandardMaterial color="#166534" roughness={0.85} />
+        <group key={`tree-${i}`} position={[tr.x, -2.15, tr.z]}>
+          <mesh position={[0, 0.28, 0]}>
+            <cylinderGeometry args={[0.06, 0.09, 0.55, 6]} />
+            <meshStandardMaterial color="#5C4033" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 0.65, 0]}>
+            <sphereGeometry args={[tr.s * 0.85, 10, 10]} />
+            <meshStandardMaterial color="#15803D" roughness={0.85} />
+          </mesh>
+          <mesh position={[tr.s * 0.35, 0.55, 0.12]}>
+            <sphereGeometry args={[tr.s * 0.6, 8, 8]} />
+            <meshStandardMaterial color="#16A34A" roughness={0.85} />
           </mesh>
         </group>
       ))}
@@ -440,7 +468,7 @@ export default function MetroScene3D({ reducedMotion = false }) {
   return (
     <Canvas
       dpr={[1, 1.75]}
-      camera={{ position: [3.8, 2.3, 10.8], fov: 44 }}
+      camera={{ position: [3.8, 2.5, 11.8], fov: 44 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
       className="w-full h-full"
     >
@@ -453,7 +481,7 @@ export default function MetroScene3D({ reducedMotion = false }) {
       <pointLight position={[-5, 4, 4]} intensity={2.0} color="#B99AFF" distance={22} />
 
       <SkyBackdrop />
-      <group position={[1.4, -0.75, 0]} rotation={[0, -0.16, 0]}>
+      <group position={[1.4, -1.1, 0]} rotation={[0, -0.16, 0]}>
         <ViaductAndTracks />
         <PuneMetroStation reducedMotion={reducedMotion} />
         <PuneMetroTrain reducedMotion={reducedMotion} />
