@@ -23,9 +23,9 @@ function SkyBackdrop() {
   }, []);
 
   return (
-    <mesh position={[0, 4, -22]}>
-      <planeGeometry args={[95, 36]} />
-      <meshBasicMaterial map={skyTexture} depthWrite={false} />
+    <mesh position={[0, 4.5, -24]}>
+      <planeGeometry args={[120, 44]} />
+      <meshBasicMaterial map={skyTexture} depthWrite={false} fog={false} />
     </mesh>
   );
 }
@@ -440,20 +440,20 @@ export default function MetroScene3D({ reducedMotion = false }) {
   return (
     <Canvas
       dpr={[1, 1.75]}
-      camera={{ position: [4.2, 2.8, 9.2], fov: 44 }}
+      camera={{ position: [3.8, 2.3, 10.8], fov: 44 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
       className="w-full h-full"
     >
-      <color attach="background" args={["#232956"]} />
-      <fog attach="fog" args={["#2D2C62", 18, 46]} />
+      <color attach="background" args={["#342E66"]} />
+      <fog attach="fog" args={["#433572", 26, 65]} />
 
-      <hemisphereLight intensity={1.35} color="#FDE68A" groundColor="#1E293B" />
-      <directionalLight position={[10, 14, 10]} intensity={2.2} color="#FFFBEB" />
-      <pointLight position={[2, 3.8, 5]} intensity={3.0} color="#FF65B4" distance={24} />
-      <pointLight position={[-5, 4, 4]} intensity={1.8} color="#B99AFF" distance={20} />
+      <hemisphereLight intensity={1.65} color="#FEF3C7" groundColor="#1E293B" />
+      <directionalLight position={[10, 14, 10]} intensity={2.4} color="#FFFBEB" />
+      <pointLight position={[2, 3.8, 5]} intensity={3.2} color="#FF65B4" distance={26} />
+      <pointLight position={[-5, 4, 4]} intensity={2.0} color="#B99AFF" distance={22} />
 
       <SkyBackdrop />
-      <group position={[1.2, -0.35, 0]} rotation={[0, -0.18, 0]}>
+      <group position={[1.4, -0.75, 0]} rotation={[0, -0.16, 0]}>
         <ViaductAndTracks />
         <PuneMetroStation reducedMotion={reducedMotion} />
         <PuneMetroTrain reducedMotion={reducedMotion} />
