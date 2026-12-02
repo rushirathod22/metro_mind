@@ -422,9 +422,8 @@ export default function MetroScene3D({ reducedMotion = false }) {
       <pointLight position={[3, 4, 6]} intensity={2.6} color="#FF65B4" distance={24} />
 
       <SkyBackdrop />
-      <group position={[2.4, -1.05, 0]} rotation={[0, -0.18, 0]}>
+      <group position={[2.0, -1.05, 0]} rotation={[0, -0.18, 0]}>
         <ViaductAndTracks />
-        <PuneMetroStation reducedMotion={reducedMotion} />
         <PuneMetroTrain reducedMotion={reducedMotion} />
         <PuneHillAndCity reducedMotion={reducedMotion} />
       </group>
