@@ -1,26 +1,53 @@
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+
+function SkyBackdrop() {
+  // Bright golden-hour / daytime Pune sky gradient dome
+  const skyTexture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 16;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.0, "#1E2552");
+    grad.addColorStop(0.38, "#3B387A");
+    grad.addColorStop(0.68, "#8B4A8B");
+    grad.addColorStop(0.88, "#E86A92");
+    grad.addColorStop(1.0, "#F59E6C");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 16, 256);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  return (
+    <mesh position={[0, 4, -22]}>
+      <planeGeometry args={[95, 36]} />
+      <meshBasicMaterial map={skyTexture} depthWrite={false} />
+    </mesh>
+  );
+}
 
 function PuneMetroCoach({ isLead = false, isTail = false }) {
   return (
     <group>
-      {/* Main Silver-Ivory Coach Body */}
+      {/* Bright Silver-White Coach Body */}
       <mesh position={[0, 0.42, 0]} castShadow>
         <boxGeometry args={[2.8, 0.72, 0.86]} />
-        <meshStandardMaterial color="#E8ECF4" metalness={0.35} roughness={0.28} />
+        <meshStandardMaterial color="#F1F5F9" metalness={0.35} roughness={0.22} />
       </mesh>
 
-      {/* Dark Roof Band */}
+      {/* Roof & HVAC AC Pods */}
       <mesh position={[0, 0.81, 0]}>
         <boxGeometry args={[2.76, 0.08, 0.8]} />
-        <meshStandardMaterial color="#334155" metalness={0.4} roughness={0.4} />
+        <meshStandardMaterial color="#64748B" metalness={0.4} roughness={0.35} />
       </mesh>
-
-      {/* Rooftop HVAC AC Pods */}
       {[-0.65, 0.65].map((x) => (
         <mesh key={x} position={[x, 0.89, 0]}>
           <boxGeometry args={[0.68, 0.1, 0.54]} />
-          <meshStandardMaterial color="#94A3B8" metalness={0.4} roughness={0.35} />
+          <meshStandardMaterial color="#CBD5E1" metalness={0.4} roughness={0.3} />
         </mesh>
       ))}
 
@@ -29,11 +56,11 @@ function PuneMetroCoach({ isLead = false, isTail = false }) {
         <group position={[0, 0.96, 0]}>
           <mesh position={[0, 0.14, 0]} rotation={[0, 0, 0.35]}>
             <boxGeometry args={[0.04, 0.34, 0.04]} />
-            <meshStandardMaterial color="#CBD5E1" metalness={0.7} />
+            <meshStandardMaterial color="#E2E8F0" metalness={0.75} />
           </mesh>
           <mesh position={[0, 0.28, 0]}>
             <boxGeometry args={[0.12, 0.03, 0.56]} />
-            <meshStandardMaterial color="#E2E8F0" metalness={0.8} />
+            <meshStandardMaterial color="#F8FAFC" metalness={0.8} />
           </mesh>
         </group>
       )}
@@ -43,89 +70,90 @@ function PuneMetroCoach({ isLead = false, isTail = false }) {
         <boxGeometry args={[2.82, 0.22, 0.88]} />
         <meshStandardMaterial
           color="#E83E8C"
-          emissive="#B81768"
-          emissiveIntensity={0.45}
+          emissive="#E83E8C"
+          emissiveIntensity={0.4}
           roughness={0.25}
         />
       </mesh>
 
-      {/* Lavender Upper Accent Line */}
+      {/* Purple Upper Accent Line */}
       <mesh position={[0, 0.68, 0]}>
         <boxGeometry args={[2.82, 0.07, 0.875]} />
-        <meshStandardMaterial color="#9333EA" emissive="#7E22CE" emissiveIntensity={0.35} />
+        <meshStandardMaterial color="#9333EA" emissive="#7E22CE" emissiveIntensity={0.3} />
       </mesh>
 
-      {/* Passenger Windows & Twin Doors (both sides) */}
+      {/* Warm Lit Passenger Windows & Twin Doors */}
       {[-0.85, 0, 0.85].map((wx, i) => (
         <mesh key={`win-${i}`} position={[wx, 0.48, 0]}>
           <boxGeometry args={[0.42, 0.24, 0.885]} />
-          <meshStandardMaterial color="#0F172A" metalness={0.8} roughness={0.1} />
+          <meshStandardMaterial
+            color="#FEF3C7"
+            emissive="#F59E0B"
+            emissiveIntensity={0.75}
+            roughness={0.2}
+          />
         </mesh>
       ))}
       {[-0.42, 0.42].map((dx, i) => (
         <mesh key={`door-${i}`} position={[dx, 0.41, 0]}>
           <boxGeometry args={[0.32, 0.52, 0.882]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.3} roughness={0.35} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.3} roughness={0.3} />
         </mesh>
       ))}
 
-      {/* Maha Metro Diagonal Tricolour Stripe on Lead Coach */}
+      {/* Maha Metro Diagonal Tricolour Stripe */}
       {isLead && (
         <group position={[0.58, 0.42, 0]} rotation={[0, 0, -0.45]}>
           <mesh position={[-0.08, 0, 0]}>
             <boxGeometry args={[0.07, 0.66, 0.89]} />
-            <meshStandardMaterial color="#F97316" emissive="#EA580C" emissiveIntensity={0.25} />
+            <meshStandardMaterial color="#F97316" />
           </mesh>
           <mesh position={[0, 0, 0]}>
             <boxGeometry args={[0.07, 0.66, 0.89]} />
-            <meshStandardMaterial color="#9333EA" emissive="#7E22CE" emissiveIntensity={0.25} />
+            <meshStandardMaterial color="#9333EA" />
           </mesh>
           <mesh position={[0.08, 0, 0]}>
             <boxGeometry args={[0.07, 0.66, 0.89]} />
-            <meshStandardMaterial color="#22C55E" emissive="#16A34A" emissiveIntensity={0.25} />
+            <meshStandardMaterial color="#22C55E" />
           </mesh>
         </group>
       )}
 
-      {/* Aerodynamic Sloped Front / Tail Nose */}
+      {/* Sloped Front / Tail Nose */}
       {(isLead || isTail) && (
         <group position={[isLead ? 1.56 : -1.56, 0.38, 0]} scale={[isLead ? 1 : -1, 1, 1]}>
-          {/* Cream/Ivory Nose */}
           <mesh position={[0.05, -0.04, 0]} rotation={[0, 0, -0.22]}>
             <boxGeometry args={[0.52, 0.64, 0.84]} />
-            <meshStandardMaterial color="#F1F5F9" metalness={0.35} roughness={0.25} />
+            <meshStandardMaterial color="#F8FAFC" metalness={0.3} roughness={0.22} />
           </mesh>
-          {/* Dark Panoramic Windshield */}
           <mesh position={[0.18, 0.12, 0]} rotation={[0, 0, -0.32]}>
             <boxGeometry args={[0.32, 0.36, 0.72]} />
-            <meshStandardMaterial color="#090D16" metalness={0.9} roughness={0.08} />
+            <meshStandardMaterial color="#0F172A" metalness={0.9} roughness={0.08} />
           </mesh>
-          {/* Purple + Pink U-Frame Accent */}
           <mesh position={[0.28, -0.18, 0]}>
             <boxGeometry args={[0.16, 0.1, 0.78]} />
-            <meshStandardMaterial color="#E83E8C" emissive="#E83E8C" emissiveIntensity={0.8} />
+            <meshStandardMaterial color="#E83E8C" emissive="#E83E8C" emissiveIntensity={0.85} />
           </mesh>
-          {/* Dual Glowing Headlights */}
           {[-0.26, 0.26].map((hz) => (
             <mesh key={hz} position={[0.33, -0.14, hz]}>
               <boxGeometry args={[0.05, 0.08, 0.14]} />
-              <meshStandardMaterial color="#FFFBEB" emissive="#FF65B4" emissiveIntensity={2.8} />
+              <meshStandardMaterial color="#FFFBEB" emissive="#FF65B4" emissiveIntensity={2.6} />
             </mesh>
           ))}
         </group>
       )}
 
-      {/* Undercarriage Bogies & Wheels */}
+      {/* Bogies & Wheels */}
       {[-0.85, 0.85].map((bx) => (
         <group key={bx} position={[bx, 0.04, 0]}>
           <mesh>
             <boxGeometry args={[0.62, 0.12, 0.7]} />
-            <meshStandardMaterial color="#1E293B" roughness={0.8} />
+            <meshStandardMaterial color="#334155" roughness={0.7} />
           </mesh>
           {[-0.18, 0.18].map((wx) => (
             <mesh key={wx} position={[wx, -0.05, 0]} rotation={[Math.PI / 2, 0, 0]}>
               <cylinderGeometry args={[0.09, 0.09, 0.78, 12]} />
-              <meshStandardMaterial color="#475569" metalness={0.7} />
+              <meshStandardMaterial color="#64748B" metalness={0.7} />
             </mesh>
           ))}
         </group>
@@ -142,9 +170,7 @@ function PuneMetroTrain({ reducedMotion }) {
     if (reducedMotion) return;
     const t = state.clock.getElapsedTime();
     if (trainRef.current) {
-      // Smooth continuous motion with gentle slowdown near the station
-      const x = ((t * 2.4 + 16) % 34) - 17;
-      trainRef.current.position.x = x;
+      trainRef.current.position.x = ((t * 2.3 + 16) % 34) - 17;
     }
     if (pulseRef.current) {
       pulseRef.current.position.x = ((t * 5.0 + 16) % 34) - 17;
@@ -165,10 +191,10 @@ function PuneMetroTrain({ reducedMotion }) {
         </group>
       </group>
 
-      {/* Traveling Pink Light Strip on Track */}
-      <mesh ref={pulseRef} position={[0, 1.08, 0.85]}>
-        <boxGeometry args={[3.2, 0.05, 0.07]} />
-        <meshStandardMaterial color="#FF65B4" emissive="#FF65B4" emissiveIntensity={2.6} />
+      {/* Traveling Pink Light Strip along Viaduct */}
+      <mesh ref={pulseRef} position={[0, 1.08, 1.18]}>
+        <boxGeometry args={[3.4, 0.05, 0.07]} />
+        <meshStandardMaterial color="#FF65B4" emissive="#FF65B4" emissiveIntensity={2.8} />
       </mesh>
     </group>
   );
@@ -186,62 +212,65 @@ function PuneMetroStation({ reducedMotion }) {
   const ribs = [-3.6, -2.4, -1.2, 0, 1.2, 2.4, 3.6];
 
   return (
-    <group position={[1.2, 1.0, 0]}>
+    <group position={[1.8, 1.0, 0]}>
+      {/* Warm Interior Station Light */}
+      <pointLight position={[0, 1.8, -0.5]} intensity={4.5} color="#FDE68A" distance={11} />
+
       {/* Elevated Platform Deck */}
       <mesh position={[0, 0.08, -0.85]}>
         <boxGeometry args={[8.4, 0.22, 1.65]} />
-        <meshStandardMaterial color="#334155" roughness={0.65} metalness={0.2} />
+        <meshStandardMaterial color="#64748B" roughness={0.55} metalness={0.2} />
       </mesh>
 
-      {/* Tactile Yellow Platform Safety Edge */}
+      {/* Tactile Yellow Safety Strip */}
       <mesh position={[0, 0.2, -0.06]}>
         <boxGeometry args={[8.4, 0.02, 0.08]} />
-        <meshStandardMaterial color="#FFBF69" emissive="#F59E0B" emissiveIntensity={0.45} />
+        <meshStandardMaterial color="#FBBF24" emissive="#F59E0B" emissiveIntensity={0.6} />
       </mesh>
 
-      {/* Iconic Curved Pune Metro Station Canopy (Ribbed Steel & Translucent Roof) */}
+      {/* Bright Glass & Steel Arched Canopy */}
       <mesh position={[0, 2.15, -0.45]} rotation={[0.12, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[1.9, 1.9, 8.6, 20, 1, true, 0, Math.PI]} />
+        <cylinderGeometry args={[1.95, 1.95, 8.6, 20, 1, true, 0, Math.PI]} />
         <meshStandardMaterial
-          color="#94A3B8"
+          color="#E2E8F0"
           transparent
-          opacity={0.28}
-          metalness={0.5}
-          roughness={0.2}
+          opacity={0.34}
+          metalness={0.45}
+          roughness={0.18}
           side={2}
         />
       </mesh>
 
       {/* Signature Pink Architectural Wave Arch */}
-      <mesh position={[0, 1.85, 0.65]} rotation={[0, 0, 0]}>
-        <torusGeometry args={[1.65, 0.07, 12, 32, Math.PI]} />
-        <meshStandardMaterial color="#E83E8C" emissive="#E83E8C" emissiveIntensity={1.4} />
+      <mesh position={[0, 1.85, 0.65]}>
+        <torusGeometry args={[1.7, 0.08, 12, 32, Math.PI]} />
+        <meshStandardMaterial color="#E83E8C" emissive="#E83E8C" emissiveIntensity={1.5} />
       </mesh>
 
       {/* Steel Canopy Ribs */}
       {ribs.map((rx) => (
         <mesh key={rx} position={[rx, 2.15, -0.45]} rotation={[0.12, Math.PI / 2, 0]}>
-          <torusGeometry args={[1.92, 0.035, 8, 24, Math.PI]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.6} roughness={0.3} />
+          <torusGeometry args={[1.97, 0.04, 8, 24, Math.PI]} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.6} roughness={0.25} />
         </mesh>
       ))}
 
-      {/* Station Concourse Support Columns */}
+      {/* Concourse Pillars */}
       {[-3.2, 0, 3.2].map((cx) => (
         <mesh key={cx} position={[cx, -0.95, -0.9]}>
           <boxGeometry args={[0.45, 2.2, 0.6]} />
-          <meshStandardMaterial color="#1E293B" roughness={0.75} />
+          <meshStandardMaterial color="#475569" roughness={0.65} />
         </mesh>
       ))}
 
-      {/* Glowing Station Nameboard */}
+      {/* Illuminated Station Nameboard */}
       <mesh position={[0, 1.48, -1.45]}>
-        <boxGeometry args={[3.2, 0.36, 0.08]} />
-        <meshStandardMaterial color="#E83E8C" emissive="#B81768" emissiveIntensity={0.9} />
+        <boxGeometry args={[3.4, 0.4, 0.08]} />
+        <meshStandardMaterial color="#E83E8C" emissive="#E83E8C" emissiveIntensity={1.1} />
       </mesh>
 
-      {/* Pulsing Station Marker */}
-      <mesh ref={nodeRef} position={[0, 2.85, 0.65]}>
+      {/* Pulsing Station Node */}
+      <mesh ref={nodeRef} position={[0, 2.88, 0.65]}>
         <torusGeometry args={[0.24, 0.045, 12, 24]} />
         <meshStandardMaterial color="#FF65B4" emissive="#FF65B4" emissiveIntensity={2.0} />
       </mesh>
@@ -259,17 +288,17 @@ function ViaductAndTracks() {
 
   return (
     <group>
-      {/* Concrete Viaduct Box Girder */}
+      {/* Sunlit Concrete Viaduct Box Girder */}
       <mesh position={[0, 0.85, 0.35]}>
         <boxGeometry args={[42, 0.36, 1.7]} />
-        <meshStandardMaterial color="#1E293B" roughness={0.75} metalness={0.2} />
+        <meshStandardMaterial color="#64748B" roughness={0.65} metalness={0.15} />
       </mesh>
 
       {/* Dual Steel Rails */}
       {[-0.24, 0.24].map((rz) => (
         <mesh key={rz} position={[0, 1.07, 0.35 + rz]}>
           <boxGeometry args={[42, 0.04, 0.05]} />
-          <meshStandardMaterial color="#CBD5E1" metalness={0.85} roughness={0.2} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.85} roughness={0.2} />
         </mesh>
       ))}
 
@@ -277,91 +306,130 @@ function ViaductAndTracks() {
       {sleepers.map((sx) => (
         <mesh key={sx} position={[sx, 1.04, 0.35]}>
           <boxGeometry args={[0.18, 0.03, 0.92]} />
-          <meshStandardMaterial color="#334155" roughness={0.85} />
+          <meshStandardMaterial color="#475569" roughness={0.8} />
         </mesh>
       ))}
 
       {/* Pink Illuminated Track Edge */}
       <mesh position={[0, 1.05, 1.18]}>
-        <boxGeometry args={[42, 0.04, 0.05]} />
-        <meshStandardMaterial color="#E83E8C" emissive="#E83E8C" emissiveIntensity={1.5} />
+        <boxGeometry args={[42, 0.045, 0.05]} />
+        <meshStandardMaterial color="#E83E8C" emissive="#E83E8C" emissiveIntensity={1.6} />
       </mesh>
 
       {/* Overhead Catenary Wire & Masts */}
       <mesh position={[0, 2.55, 0.35]}>
         <boxGeometry args={[42, 0.015, 0.015]} />
-        <meshStandardMaterial color="#94A3B8" metalness={0.8} />
+        <meshStandardMaterial color="#CBD5E1" metalness={0.8} />
       </mesh>
       {[-12, -6, 6, 12].map((mx) => (
         <group key={mx} position={[mx, 1.85, 1.05]}>
           <mesh>
             <boxGeometry args={[0.07, 1.7, 0.07]} />
-            <meshStandardMaterial color="#64748B" metalness={0.6} />
+            <meshStandardMaterial color="#94A3B8" metalness={0.5} />
           </mesh>
           <mesh position={[0, 0.72, -0.35]}>
             <boxGeometry args={[0.05, 0.05, 0.75]} />
-            <meshStandardMaterial color="#64748B" metalness={0.6} />
+            <meshStandardMaterial color="#94A3B8" metalness={0.5} />
           </mesh>
         </group>
       ))}
 
-      {/* Viaduct Pillars */}
+      {/* Concrete Viaduct Pillars */}
       {pillars.map((x) => (
         <mesh key={x} position={[x, -0.8, 0.35]}>
           <boxGeometry args={[0.62, 3.1, 0.85]} />
-          <meshStandardMaterial color="#162038" roughness={0.85} />
+          <meshStandardMaterial color="#475569" roughness={0.75} />
         </mesh>
       ))}
 
-      {/* Urban Ground & Mula-Mutha River Reflection Strip */}
+      {/* Urban Ground & Greenery Lawn */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.2, 0]}>
-        <planeGeometry args={[80, 40]} />
-        <meshStandardMaterial color="#090E1C" roughness={0.9} />
+        <planeGeometry args={[90, 46]} />
+        <meshStandardMaterial color="#1E293B" roughness={0.88} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.18, 4.5]}>
-        <planeGeometry args={[80, 4.2]} />
-        <meshStandardMaterial color="#111C38" metalness={0.75} roughness={0.18} />
+        <planeGeometry args={[90, 4.5]} />
+        <meshStandardMaterial color="#1E3A5F" metalness={0.65} roughness={0.22} />
       </mesh>
     </group>
   );
 }
 
-function PuneSkyline({ reducedMotion }) {
+function PuneHillAndCity({ reducedMotion }) {
   const skylineRef = useRef();
+
   const buildings = useMemo(() => {
     const items = [];
-    for (let i = -16; i <= 16; i += 2.0) {
-      const h = 2.4 + ((Math.abs(i * 19) % 8) * 0.7);
-      const w = 1.25 + ((Math.abs(i * 7) % 3) * 0.22);
-      const z = -4.8 - ((Math.abs(i * 11) % 4) * 1.4);
-      items.push({ x: i, h, w, z, accent: Math.abs(Math.round(i)) % 2 === 0 });
+    for (let i = -15; i <= 15; i += 2.1) {
+      const h = 2.6 + ((Math.abs(i * 19) % 7) * 0.65);
+      const w = 1.3 + ((Math.abs(i * 7) % 3) * 0.2);
+      const z = -5.2 - ((Math.abs(i * 11) % 4) * 1.3);
+      items.push({ x: i, h, w, z, lit: Math.abs(Math.round(i)) % 2 === 0 });
     }
     return items;
   }, []);
 
+  const trees = useMemo(() => {
+    const t = [];
+    for (let x = -14; x <= 14; x += 2.6) {
+      t.push({ x, z: 2.3 + ((Math.abs(x * 3) % 2) * 0.5), s: 0.45 + ((Math.abs(x) % 3) * 0.12) });
+    }
+    return t;
+  }, []);
+
   useFrame((state) => {
     if (reducedMotion || !skylineRef.current) return;
-    skylineRef.current.position.x = Math.sin(state.clock.getElapsedTime() * 0.14) * 0.3;
+    skylineRef.current.position.x = Math.sin(state.clock.getElapsedTime() * 0.12) * 0.25;
   });
 
   return (
     <group ref={skylineRef}>
+      {/* Parvati / Sinhagad-inspired Green Hill + Heritage Fort Silhouette */}
+      <group position={[-1.5, -0.6, -12.5]}>
+        <mesh position={[0, 1.5, 0]}>
+          <coneGeometry args={[7.5, 5.2, 8]} />
+          <meshStandardMaterial color="#1E3A2F" roughness={0.9} />
+        </mesh>
+        {/* Heritage Fort Walls & Warm Lights on Hilltop */}
+        <mesh position={[0, 4.05, 0]}>
+          <boxGeometry args={[2.8, 0.55, 1.4]} />
+          <meshStandardMaterial color="#785A40" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 4.35, 0.72]}>
+          <boxGeometry args={[2.4, 0.12, 0.05]} />
+          <meshStandardMaterial color="#FDE68A" emissive="#F59E0B" emissiveIntensity={1.6} />
+        </mesh>
+      </group>
+
+      {/* Lit City Buildings */}
       {buildings.map((b, i) => (
         <group key={i} position={[b.x, b.h / 2 - 2.2, b.z]}>
           <mesh>
             <boxGeometry args={[b.w, b.h, b.w]} />
-            <meshStandardMaterial color="#131B33" roughness={0.8} metalness={0.2} />
+            <meshStandardMaterial color="#2D3758" roughness={0.7} metalness={0.2} />
           </mesh>
-          {b.accent && (
-            <mesh position={[0, b.h / 2 - 0.15, b.w / 2 + 0.01]}>
-              <boxGeometry args={[b.w * 0.68, 0.07, 0.02]} />
-              <meshStandardMaterial
-                color={i % 3 === 0 ? "#E83E8C" : "#B99AFF"}
-                emissive={i % 3 === 0 ? "#E83E8C" : "#B99AFF"}
-                emissiveIntensity={1.0}
-              />
-            </mesh>
+          {b.lit && (
+            <>
+              <mesh position={[0, b.h * 0.15, b.w / 2 + 0.01]}>
+                <boxGeometry args={[b.w * 0.65, 0.18, 0.02]} />
+                <meshStandardMaterial color="#FDE68A" emissive="#F59E0B" emissiveIntensity={1.1} />
+              </mesh>
+              <mesh position={[0, -b.h * 0.12, b.w / 2 + 0.01]}>
+                <boxGeometry args={[b.w * 0.65, 0.18, 0.02]} />
+                <meshStandardMaterial color="#FDE68A" emissive="#FBBF24" emissiveIntensity={0.8} />
+              </mesh>
+            </>
           )}
+        </group>
+      ))}
+
+      {/* Urban Greenery / Trees along the Corridor */}
+      {trees.map((tr, i) => (
+        <group key={`tree-${i}`} position={[tr.x, -1.75, tr.z]}>
+          <mesh>
+            <dodecahedronGeometry args={[tr.s, 0]} />
+            <meshStandardMaterial color="#166534" roughness={0.85} />
+          </mesh>
         </group>
       ))}
     </group>
@@ -372,23 +440,24 @@ export default function MetroScene3D({ reducedMotion = false }) {
   return (
     <Canvas
       dpr={[1, 1.75]}
-      camera={{ position: [4.2, 3.0, 9.2], fov: 42 }}
+      camera={{ position: [4.2, 2.8, 9.2], fov: 44 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
       className="w-full h-full"
     >
-      <color attach="background" args={["#0B1020"]} />
-      <fog attach="fog" args={["#0B1020", 14, 38]} />
+      <color attach="background" args={["#232956"]} />
+      <fog attach="fog" args={["#2D2C62", 18, 46]} />
 
-      <hemisphereLight intensity={0.95} color="#CBD5E1" groundColor="#0B1020" />
-      <directionalLight position={[8, 12, 10]} intensity={1.85} color="#F8FAFC" />
-      <pointLight position={[2, 3.5, 4.5]} intensity={3.2} color="#FF65B4" distance={22} />
-      <pointLight position={[-4, 3, 4]} intensity={1.8} color="#B99AFF" distance={18} />
+      <hemisphereLight intensity={1.35} color="#FDE68A" groundColor="#1E293B" />
+      <directionalLight position={[10, 14, 10]} intensity={2.2} color="#FFFBEB" />
+      <pointLight position={[2, 3.8, 5]} intensity={3.0} color="#FF65B4" distance={24} />
+      <pointLight position={[-5, 4, 4]} intensity={1.8} color="#B99AFF" distance={20} />
 
+      <SkyBackdrop />
       <group position={[1.2, -0.35, 0]} rotation={[0, -0.18, 0]}>
         <ViaductAndTracks />
         <PuneMetroStation reducedMotion={reducedMotion} />
         <PuneMetroTrain reducedMotion={reducedMotion} />
-        <PuneSkyline reducedMotion={reducedMotion} />
+        <PuneHillAndCity reducedMotion={reducedMotion} />
       </group>
     </Canvas>
   );

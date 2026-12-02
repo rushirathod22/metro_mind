@@ -69,9 +69,9 @@ export default function HeroSection({ onPlanClick, onExploreClick }) {
         ) : (
           <StaticHeroFallback />
         )}
-        {/* Atmospheric gradient overlay only on the left so the 3D Pune Metro train & station shine on the right */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0B1020] via-[#0B1020]/55 to-transparent pointer-events-none" />
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0B1020] to-transparent pointer-events-none" />
+        {/* Soft left-side scrim for text legibility; keep right/center bright & vibrant */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0B1020]/85 via-[#0B1020]/35 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0B1020] to-transparent pointer-events-none" />
       </div>
 
       {/* Floating Station Labels */}
