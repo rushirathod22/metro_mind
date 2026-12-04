@@ -59,10 +59,26 @@ def resolve_location(query: str) -> Dict[str, Any]:
     cleaned = query.lower().replace(", pune", "").replace("pune", "").strip()
     stations = get_all_stations()
 
-    # Check exact or substring match against Metro stations
-    for st in stations:
+    # Check exact match first (prefer OPERATIONAL stations over proposed/under-construction)
+    ordered = sorted(stations, key=lambda s: 0 if s.get("operational_status") == "OPERATIONAL" else 1)
+    for st in ordered:
         names = [st["station_name"].lower()] + [a.lower() for a in st.get("alt_names", [])]
-        if any(cleaned == n or (len(cleaned) >= 4 and cleaned in n) for n in names):
+        if any(cleaned == n for n in names):
+            return {
+                "query": query,
+                "name": st["station_name"],
+                "coords": (st["lat"], st["lng"]),
+                "matched_station": st,
+                "is_metro_station": True,
+                "operational_status": st["operational_status"],
+            }
+
+    # Check substring match against stations (avoid matching "katraj" to "Katraj Metro (Proposed)")
+    for st in ordered:
+        if st.get("operational_status") != "OPERATIONAL" and "proposed" not in cleaned and "metro" not in cleaned:
+            continue
+        names = [st["station_name"].lower()] + [a.lower() for a in st.get("alt_names", [])]
+        if any(len(cleaned) >= 4 and (cleaned in n or n in cleaned) for n in names):
             return {
                 "query": query,
                 "name": st["station_name"],

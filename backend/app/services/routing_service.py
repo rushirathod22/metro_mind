@@ -1,4 +1,5 @@
-from typing import Any, Dict, List, Optional
+from collections import deque
+from typing import Any, Dict, List, Optional, Tuple
 
 from app.schemas.journey import JourneyPlanRequest, JourneyStep
 from app.services.metro_data_service import (
@@ -10,46 +11,178 @@ from app.services.metro_data_service import (
     walking_minutes,
 )
 
-# Maximum realistic walking access radius to board a Metro station directly (1.8 km)
+# Maximum realistic walking access radius to board an operational Metro station (1.8 km)
 MAX_WALK_ACCESS_KM = 1.8
 
 
-def _metro_segment(
-    board: Dict[str, Any],
-    alight: Dict[str, Any],
+def _build_metro_graph() -> Tuple[Dict[str, Dict[str, Any]], Dict[str, List[Tuple[str, str]]]]:
+    """
+    Build a unified multi-line graph over all OPERATIONAL Pune Metro stations
+    (Line 1 Purple, Line 2 Aqua, Line 3 Pink) with interchange edges at shared canonical_ids.
+    """
+    operational = get_operational_stations()
+    by_id: Dict[str, Dict[str, Any]] = {s["station_id"]: s for s in operational}
+    adj: Dict[str, List[Tuple[str, str]]] = {s["station_id"]: [] for s in operational}
+
+    # 1. Intra-corridor rail edges ordered by sequence
+    by_corridor: Dict[str, List[Dict[str, Any]]] = {}
+    for s in operational:
+        by_corridor.setdefault(s["corridor_id"], []).append(s)
+
+    corridor_termini: Dict[str, Tuple[str, str]] = {}
+    for cid, st_list in by_corridor.items():
+        st_list.sort(key=lambda x: int(x["sequence"]))
+        corridor_termini[cid] = (st_list[0]["station_name"], st_list[-1]["station_name"])
+        for i in range(len(st_list) - 1):
+            a, b = st_list[i]["station_id"], st_list[i + 1]["station_id"]
+            adj[a].append((b, "METRO"))
+            adj[b].append((a, "METRO"))
+
+    # 2. Interchange edges between stations sharing the same canonical_id (e.g. DISTRICT_COURT_PUNE)
+    by_canonical: Dict[str, List[str]] = {}
+    for s in operational:
+        cid = s.get("canonical_id", s["station_id"])
+        by_canonical.setdefault(cid, []).append(s["station_id"])
+
+    for _, ids in by_canonical.items():
+        if len(ids) > 1:
+            for i in range(len(ids)):
+                for j in range(i + 1, len(ids)):
+                    adj[ids[i]].append((ids[j], "INTERCHANGE"))
+                    adj[ids[j]].append((ids[i], "INTERCHANGE"))
+
+    return by_id, adj
+
+
+def _shortest_metro_path(
+    start_ids: List[str],
+    goal_canonical_id: str,
+    by_id: Dict[str, Dict[str, Any]],
+    adj: Dict[str, List[Tuple[str, str]]],
+) -> Optional[List[Tuple[str, Optional[str]]]]:
+    """
+    Find the shortest path (minimizing transfers first, then stops) across all 3 Metro lines.
+    Returns a list of (station_id, edge_type_used_to_reach_it).
+    """
+    # Use 0-1 BFS / Dijkstra-like queue prioritizing fewer transfers, then fewer hops
+    queue = deque()
+    best: Dict[str, Tuple[int, int]] = {}
+    parent: Dict[str, Tuple[Optional[str], Optional[str]]] = {}
+
+    for sid in start_ids:
+        best[sid] = (0, 0)
+        parent[sid] = (None, None)
+        queue.append((0, 0, sid))
+
+    goal_sid: Optional[str] = None
+    while queue:
+        transfers, hops, curr = queue.popleft()
+        if (transfers, hops) > best.get(curr, (999, 999)):
+            continue
+        if by_id[curr].get("canonical_id") == goal_canonical_id:
+            goal_sid = curr
+            break
+
+        for nxt, edge_type in adj.get(curr, []):
+            nt = transfers + (1 if edge_type == "INTERCHANGE" else 0)
+            nh = hops + 1
+            if (nt, nh) < best.get(nxt, (999, 999)):
+                best[nxt] = (nt, nh)
+                parent[nxt] = (curr, edge_type)
+                if edge_type == "INTERCHANGE":
+                    queue.append((nt, nh, nxt))
+                else:
+                    queue.appendleft((nt, nh, nxt))
+
+    if not goal_sid:
+        return None
+
+    path: List[Tuple[str, Optional[str]]] = []
+    curr: Optional[str] = goal_sid
+    while curr is not None:
+        prev, etype = parent[curr]
+        path.append((curr, etype))
+        curr = prev
+    path.reverse()
+    return path
+
+
+def _compress_path_to_legs(
+    path: List[Tuple[str, Optional[str]]],
+    by_id: Dict[str, Dict[str, Any]],
     accessibility: bool = False,
-) -> JourneyStep:
-    stops = abs(int(alight["sequence"]) - int(board["sequence"]))
-    est_mins = max(4, stops * 2 + 2)
-    coach_hint = (
-        f" Board Coach 2 (middle) for nearest lift access at {alight['station_name']}."
-        if accessibility
-        else ""
-    )
-    return JourneyStep(
-        mode="metro",
-        title=f"{board['corridor_name']}: {board['station_name']} → {alight['station_name']}",
-        instruction=(
-            f"Board {board['corridor_name']} at {board['station_name']} and travel {stops} stop(s) "
-            f"to {alight['station_name']}.{coach_hint}"
-        ),
-        cost_inr=None,  # Official fare table not dynamically queried; never invent
-        duration_minutes=est_mins,
-        source_status="verified",
-    )
+) -> List[JourneyStep]:
+    """Convert raw station-by-station path into clean Metro & Interchange JourneySteps."""
+    # Group consecutive METRO hops on the same corridor; emit INTERCHANGE hops separately
+    corridor_termini: Dict[str, Tuple[str, str]] = {}
+    by_corridor: Dict[str, List[Dict[str, Any]]] = {}
+    for s in by_id.values():
+        by_corridor.setdefault(s["corridor_id"], []).append(s)
+    for cid, st_list in by_corridor.items():
+        st_list.sort(key=lambda x: int(x["sequence"]))
+        corridor_termini[cid] = (st_list[0]["station_name"], st_list[-1]["station_name"])
 
+    steps: List[JourneyStep] = []
+    i = 0
+    while i < len(path) - 1:
+        curr_sid = path[i][0]
+        next_sid, edge_type = path[i + 1]
 
-def _find_station_on_corridor(name: str, corridor_id: str) -> Optional[Dict[str, Any]]:
-    for s in get_operational_stations():
-        if s["corridor_id"] == corridor_id and s["station_name"].lower() == name.lower():
-            return s
-    return None
+        if edge_type == "INTERCHANGE":
+            from_st = by_id[curr_sid]
+            to_st = by_id[next_sid]
+            steps.append(
+                JourneyStep(
+                    mode="walking",
+                    title=f"Interchange at {from_st['station_name']}",
+                    instruction=(
+                        f"Walk inside {from_st['station_name']} interchange from "
+                        f"{from_st['corridor_name']} platform to {to_st['corridor_name']} platform."
+                    ),
+                    cost_inr=0,
+                    duration_minutes=None,  # Do not invent exact transfer schedule
+                    source_status="verified",
+                )
+            )
+            i += 1
+            continue
+
+        # Accumulate consecutive METRO hops on same corridor
+        board_st = by_id[curr_sid]
+        j = i + 1
+        while j < len(path) and path[j][1] == "METRO" and by_id[path[j][0]]["corridor_id"] == board_st["corridor_id"]:
+            j += 1
+        alight_st = by_id[path[j - 1][0]]
+        stops = abs(int(alight_st["sequence"]) - int(board_st["sequence"]))
+        t_start, t_end = corridor_termini[board_st["corridor_id"]]
+        direction = t_end if int(alight_st["sequence"]) > int(board_st["sequence"]) else t_start
+        coach_hint = (
+            f" Prefer middle coach (Coach 2) for step-free lift access at {alight_st['station_name']}."
+            if accessibility
+            else ""
+        )
+        steps.append(
+            JourneyStep(
+                mode="metro",
+                title=f"{board_st['corridor_name']}: {board_st['station_name']} → {alight_st['station_name']}",
+                instruction=(
+                    f"Board {board_st['corridor_name']} at {board_st['station_name']} towards {direction}, "
+                    f"travelling {stops} stop(s) to {alight_st['station_name']} (schedule unavailable).{coach_hint}"
+                ),
+                cost_inr=None,
+                duration_minutes=None,
+                source_status="verified",
+            )
+        )
+        i = j - 1
+
+    return steps
 
 
 def compute_verified_itinerary(req: JourneyPlanRequest) -> Dict[str, Any]:
     """
-    Deterministic data-backed Pune multimodal router.
-    Never invents bus numbers, schedules, fares, or non-operational Line 3 stations.
+    Unified 3-line Pune Metro graph router (Line 1 Purple, Line 2 Aqua, Line 3 Pink).
+    Never invents bus numbers, schedules, durations, or fares.
     """
     orig = resolve_location(req.origin)
     dest = resolve_location(req.destination)
@@ -57,8 +190,6 @@ def compute_verified_itinerary(req: JourneyPlanRequest) -> Dict[str, Any]:
 
     warnings: List[str] = []
     steps: List[JourneyStep] = []
-    has_verified_metro = False
-    has_unverified_gap = False
 
     if orig["coords"] is None or dest["coords"] is None:
         return {
@@ -79,17 +210,50 @@ def compute_verified_itinerary(req: JourneyPlanRequest) -> Dict[str, Any]:
             "footpath_warnings": [],
         }
 
-    # Warn explicitly if user picked an UNDER_CONSTRUCTION station (e.g. Line 3 Hinjawadi)
-    if orig.get("operational_status") == "UNDER_CONSTRUCTION":
-        warnings.append(f"{orig['name']} is currently UNDER_CONSTRUCTION and cannot be used as an operational metro station.")
-    if dest.get("operational_status") == "UNDER_CONSTRUCTION":
-        warnings.append(f"{dest['name']} is currently UNDER_CONSTRUCTION and cannot be used as an operational metro station.")
+    # Explicitly reject proposed / under-construction stations as operational destinations
+    non_op_errors = []
+    if orig.get("operational_status") in ("UNDER_CONSTRUCTION", "PROPOSED"):
+        non_op_errors.append(
+            f"{orig['name']} is currently {orig['operational_status']} and cannot be used as an operational metro station."
+        )
+    if dest.get("operational_status") in ("UNDER_CONSTRUCTION", "PROPOSED"):
+        non_op_errors.append(
+            f"{dest['name']} is currently {dest['operational_status']} and cannot be used as an operational metro station."
+        )
+    if non_op_errors:
+        return {
+            "verification_status": "UNVERIFIED",
+            "data_status": "NON_OPERATIONAL_STATION",
+            "warnings": non_op_errors,
+            "steps": [
+                JourneyStep(
+                    mode="walking",
+                    title="Non-Operational Station Selected",
+                    instruction=" ".join(non_op_errors),
+                    source_status="unverified",
+                )
+            ],
+            "coach_guidance": None,
+            "footpath_warnings": [],
+        }
 
-    # Find nearest operational Metro stations
-    board_st, board_dist_km = find_nearest_operational_station(orig["coords"])
-    alight_st, alight_dist_km = find_nearest_operational_station(dest["coords"])
+    by_id, adj = _build_metro_graph()
 
-    # Access leg to boarding Metro station
+    # Resolve boarding & alighting operational Metro stations
+    if orig.get("matched_station") and orig["matched_station"].get("operational_status") == "OPERATIONAL":
+        board_st = orig["matched_station"]
+        board_dist_km = 0.0
+    else:
+        board_st, board_dist_km = find_nearest_operational_station(orig["coords"])
+
+    if dest.get("matched_station") and dest["matched_station"].get("operational_status") == "OPERATIONAL":
+        alight_st = dest["matched_station"]
+        alight_dist_km = 0.0
+    else:
+        alight_st, alight_dist_km = find_nearest_operational_station(dest["coords"])
+
+    # Access leg
+    has_unverified_gap = False
     if board_dist_km <= MAX_WALK_ACCESS_KM:
         walk_m = walking_distance_m(orig["coords"], (board_st["lat"], board_st["lng"]))
         if walk_m > 50:
@@ -97,7 +261,7 @@ def compute_verified_itinerary(req: JourneyPlanRequest) -> Dict[str, Any]:
                 JourneyStep(
                     mode="walking",
                     title=f"Walk to {board_st['station_name']} Metro",
-                    instruction=f"Walk ~{walk_m} m ({walking_minutes(walk_m)} min) from {orig['name']} to {board_st['station_name']} ({board_st['corridor_name']}).",
+                    instruction=f"Walk ~{walk_m} m ({walking_minutes(walk_m)} min est.) from {orig['name']} to {board_st['station_name']}.",
                     cost_inr=0,
                     duration_minutes=walking_minutes(walk_m),
                     source_status="verified",
@@ -123,32 +287,24 @@ def compute_verified_itinerary(req: JourneyPlanRequest) -> Dict[str, Any]:
             )
         )
 
-    # Operational Metro leg(s) if boarding and alighting stations differ
-    if board_st["station_id"] != alight_st["station_id"]:
-        has_verified_metro = True
-        if board_st["corridor_id"] == alight_st["corridor_id"]:
-            steps.append(_metro_segment(board_st, alight_st, accessibility=is_acc))
-        else:
-            # Transfer at Civil Court Interchange
-            cc_board = _find_station_on_corridor("Civil Court", board_st["corridor_id"])
-            cc_alight = _find_station_on_corridor("Civil Court", alight_st["corridor_id"])
-            if cc_board and cc_alight:
-                if cc_board["station_id"] != board_st["station_id"]:
-                    steps.append(_metro_segment(board_st, cc_board, accessibility=is_acc))
-                steps.append(
-                    JourneyStep(
-                        mode="walking",
-                        title="Interchange at Civil Court",
-                        instruction=f"Transfer at Civil Court Interchange from {board_st['corridor_name']} to {alight_st['corridor_name']}.",
-                        cost_inr=0,
-                        duration_minutes=4,
-                        source_status="verified",
-                    )
-                )
-                if cc_alight["station_id"] != alight_st["station_id"]:
-                    steps.append(_metro_segment(cc_alight, alight_st, accessibility=is_acc))
+    # Multi-line Metro graph search (supports all 3 operational lines!)
+    has_verified_metro = False
+    board_canonical = board_st.get("canonical_id", board_st["station_id"])
+    alight_canonical = alight_st.get("canonical_id", alight_st["station_id"])
 
-    # Egress leg from alighting Metro station to destination
+    if board_canonical != alight_canonical:
+        start_ids = [s["station_id"] for s in by_id.values() if s.get("canonical_id") == board_canonical]
+        path = _shortest_metro_path(start_ids, alight_canonical, by_id, adj)
+        if path:
+            metro_steps = _compress_path_to_legs(path, by_id, accessibility=is_acc)
+            if metro_steps:
+                has_verified_metro = True
+                steps.extend(metro_steps)
+                # Update board/alight to exact stations used by optimal graph path
+                board_st = by_id[path[0][0]]
+                alight_st = by_id[path[-1][0]]
+
+    # Egress leg
     if alight_dist_km <= MAX_WALK_ACCESS_KM:
         walk_m = walking_distance_m((alight_st["lat"], alight_st["lng"]), dest["coords"])
         if walk_m > 50:
@@ -156,7 +312,7 @@ def compute_verified_itinerary(req: JourneyPlanRequest) -> Dict[str, Any]:
                 JourneyStep(
                     mode="walking",
                     title=f"Walk to {dest['name']}",
-                    instruction=f"Exit {alight_st['station_name']} Metro and walk ~{walk_m} m ({walking_minutes(walk_m)} min) to {dest['name']}.",
+                    instruction=f"Exit {alight_st['station_name']} Metro and walk ~{walk_m} m ({walking_minutes(walk_m)} min est.) to {dest['name']}.",
                     cost_inr=0,
                     duration_minutes=walking_minutes(walk_m),
                     source_status="verified",
@@ -184,7 +340,7 @@ def compute_verified_itinerary(req: JourneyPlanRequest) -> Dict[str, Any]:
 
     if has_verified_metro and not has_unverified_gap:
         verification_status = "VERIFIED"
-        data_status = "OFFICIAL_METRO_WITH_ESTIMATED_WALKING"
+        data_status = "NETWORK_VERIFIED_SCHEDULE_UNAVAILABLE"
     elif has_verified_metro and has_unverified_gap:
         verification_status = "PARTIALLY_VERIFIED"
         data_status = "PMPML_SCHEDULE_DATA_UNAVAILABLE"
@@ -194,7 +350,7 @@ def compute_verified_itinerary(req: JourneyPlanRequest) -> Dict[str, Any]:
 
     direct_km = round(haversine_km(orig["coords"], dest["coords"]), 1)
     coach_guidance = (
-        f"Board Coach 2 (middle) for nearest lift access at {alight_st['station_name']}."
+        f"Prefer middle coach (Coach 2) for step-free lift access at {alight_st['station_name']}."
         if is_acc and has_verified_metro
         else None
     )

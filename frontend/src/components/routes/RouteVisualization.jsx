@@ -249,6 +249,12 @@ export default function RouteVisualization({
           {steps.map((step, idx) => {
             const meta = defaultLegMeta(step, idx);
             const isActive = idx === selectedStepIdx;
+            const titleL = (meta.title || "").toLowerCase();
+            const lineAccent = titleL.includes("aqua")
+              ? "text-sky-400"
+              : titleL.includes("purple")
+              ? "text-purple-400"
+              : "text-[#FF65B4]";
             return (
               <button
                 key={idx}
@@ -261,7 +267,7 @@ export default function RouteVisualization({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF65B4]">
+                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${lineAccent}`}>
                     {modeIcon(step.mode)}
                     Segment {idx + 1}
                   </span>

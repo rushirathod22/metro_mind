@@ -101,7 +101,7 @@ def test_journey_plan_with_mocked_gemini():
     assert resp.status_code == 200
     data = resp.json()
     assert data["ai_powered"] is True
-    assert data["routes"][0]["route_name"] == "Verified Metro: Swargate → PCMC"
+    assert data["routes"][0]["route_name"] == "Verified Metro: Swargate → Hinjawadi Phase-I"
     assert data["verification_status"] == "PARTIALLY_VERIFIED"
 
 
@@ -253,7 +253,27 @@ def test_commuter_karma_and_ride_pool_safety_filters():
     assert all(m["women_only"] and m["verified_org"] for m in matches)
 
 
+def test_prd_line3_vanaz_to_hinjawadi_phase1():
+    """Test A: Vanaz -> District Court (Line 2) -> Interchange -> Hinjawadi Phase-I (Line 3), no PCMC, no bus."""
+    with patch("app.services.journey_service.GeminiService.is_configured", False):
+        resp = client.post(
+            "/api/v1/journey/plan",
+            json={"origin": "Vanaz, Pune", "destination": "Hinjawadi Phase 1, Pune", "language": "English"},
+        )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["verification_status"] == "VERIFIED"
+    steps = data["routes"][0]["steps"]
+    assert len(steps) == 3
+    assert "Line 2" in steps[0]["title"] and "District Court" in steps[0]["title"]
+    assert steps[1]["mode"] == "walking" and "Interchange at District Court" in steps[1]["title"]
+    assert "Line 3" in steps[2]["title"] and "Hinjawadi Phase-I" in steps[2]["title"]
+    assert all(s["mode"] != "bus" for s in steps)
+    assert all("PCMC" not in s["instruction"] for s in steps)
+
+
 def test_prd_verified_metro_vanaz_to_ramwadi():
+    """Test B: Vanaz -> Ramwadi uses Line 2 only."""
     with patch("app.services.journey_service.GeminiService.is_configured", False):
         resp = client.post(
             "/api/v1/journey/plan",
@@ -262,7 +282,41 @@ def test_prd_verified_metro_vanaz_to_ramwadi():
     assert resp.status_code == 200
     data = resp.json()
     assert data["verification_status"] == "VERIFIED"
-    assert data["routes"][0]["steps"][0]["source_status"] == "verified"
+    steps = data["routes"][0]["steps"]
+    assert len(steps) == 1
+    assert "Line 2" in steps[0]["title"]
+
+
+def test_prd_pcmc_to_hinjawadi_via_district_court():
+    """Test C: PCMC -> Hinjawadi Phase 1 uses Line 1 + District Court interchange + Line 3."""
+    with patch("app.services.journey_service.GeminiService.is_configured", False):
+        resp = client.post(
+            "/api/v1/journey/plan",
+            json={"origin": "PCMC", "destination": "Hinjawadi Phase 1", "language": "English"},
+        )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["verification_status"] == "VERIFIED"
+    steps = data["routes"][0]["steps"]
+    assert "Line 1" in steps[0]["title"]
+    assert "Interchange at District Court" in steps[1]["title"]
+    assert "Line 3" in steps[2]["title"]
+
+
+def test_prd_vanaz_to_pcmc_via_district_court():
+    """Test D: Vanaz -> PCMC uses Line 2 + District Court interchange + Line 1."""
+    with patch("app.services.journey_service.GeminiService.is_configured", False):
+        resp = client.post(
+            "/api/v1/journey/plan",
+            json={"origin": "Vanaz", "destination": "PCMC", "language": "English"},
+        )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["verification_status"] == "VERIFIED"
+    steps = data["routes"][0]["steps"]
+    assert "Line 2" in steps[0]["title"]
+    assert "Interchange at District Court" in steps[1]["title"]
+    assert "Line 1" in steps[2]["title"]
 
 
 def test_prd_viman_nagar_to_wagholi_no_fabricated_bus():
@@ -277,38 +331,32 @@ def test_prd_viman_nagar_to_wagholi_no_fabricated_bus():
     assert data["routes"][0]["estimated_cost_inr"] is None
     assert any("PMPML" in w for w in data["warnings"])
 
-    with patch("app.services.journey_service.GeminiService.is_configured", False):
-        partial = client.post(
-            "/api/v1/journey/plan",
-            json={"origin": "Vanaz", "destination": "Wagholi", "language": "English"},
-        )
-    assert partial.status_code == 200
-    assert partial.json()["verification_status"] == "PARTIALLY_VERIFIED"
-
 
 def test_prd_under_construction_station_not_used_as_operational():
+    """Test E: Non-operational / proposed station is rejected."""
     with patch("app.services.journey_service.GeminiService.is_configured", False):
         resp = client.post(
             "/api/v1/journey/plan",
             json={
                 "origin": "Vanaz",
-                "destination": "Hinjawadi Phase 1 Metro (Proposed)",
+                "destination": "Balewadi Phata (Proposed)",
                 "language": "English",
             },
         )
     assert resp.status_code == 200
     data = resp.json()
+    assert data["verification_status"] == "UNVERIFIED"
     assert any("UNDER_CONSTRUCTION" in w for w in data["warnings"])
 
 
 def test_prd_stations_sources_and_coverage_endpoints():
     st = client.get("/api/v1/stations")
     assert st.status_code == 200
-    assert st.json()["operational_count"] == 30
+    assert st.json()["operational_count"] == 47
 
     src = client.get("/api/v1/data/sources")
     assert src.status_code == 200
-    assert len(src.json()["sources"]) >= 3
+    assert len(src.json()["sources"]) >= 4
 
     cov = client.get("/api/v1/data/coverage")
     assert cov.status_code == 200

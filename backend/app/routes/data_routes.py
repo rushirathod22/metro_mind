@@ -32,9 +32,13 @@ def get_data_coverage() -> dict:
         "modes": {
             "metro": {
                 "status": "OFFICIAL_SOURCE",
-                "corridors": ["Line 1 (Purple Line: PCMC - Swargate)", "Line 2 (Aqua Line: Vanaz - Ramwadi)"],
-                "under_construction": ["Line 3 (Hinjawadi - Shivajinagar)"],
-                "schedule_feed": "UNAVAILABLE (static station sequence & estimated inter-station times)",
+                "corridors": [
+                    "Line 1 (Purple Line: PCMC - Swargate)",
+                    "Line 2 (Aqua Line: Vanaz - Ramwadi)",
+                    "Line 3 (Pink Line: Maan - District Court, 17 of 23 stations operational since 4 Nov 2026)",
+                ],
+                "interchange": "District Court / Civil Court (Lines 1, 2, and 3)",
+                "schedule_feed": "UNAVAILABLE (static station sequence; timetable & fares not imported)",
             },
             "pmpml_bus": {
                 "status": "UNAVAILABLE",

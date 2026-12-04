@@ -40,13 +40,23 @@ const AQUA_LINE = [
 ];
 
 const PINK_CORRIDOR = [
-  { name: "Hinjawadi Phase 1", coords: [18.5913, 73.7389] },
+  { name: "Maan", coords: [18.5842, 73.7115] },
+  { name: "Maan Bus Depot", coords: [18.5865, 73.7178] },
+  { name: "Maan - MIDC Circle", coords: [18.5882, 73.7235] },
+  { name: "Hinjawadi Phase-II C-II", coords: [18.5895, 73.7278] },
+  { name: "Hinjawadi Phase-II C-I", coords: [18.5902, 73.7318] },
+  { name: "Shivaji Maharaj Chowk", coords: [18.5908, 73.7352] },
+  { name: "Padmabhushan Chowk", coords: [18.591, 73.737] },
+  { name: "Hinjawadi Phase-I", coords: [18.5913, 73.7389] },
   { name: "Wakad Chowk", coords: [18.5987, 73.7615] },
-  { name: "Balewadi Stadium", coords: [18.5742, 73.7796] },
-  { name: "Baner", coords: [18.559, 73.7868] },
-  { name: "University Chowk", coords: [18.5482, 73.8249] },
-  { name: "Shivajinagar", coords: [18.5326, 73.8495] },
-  { name: "Civil Court Interchange", coords: [18.5236, 73.8548], interchange: true },
+  { name: "Mahalunge Sports Complex", coords: [18.5742, 73.7796] },
+  { name: "Mitcon Balewadi", coords: [18.5675, 73.7825] },
+  { name: "R. K. Laxman Museum", coords: [18.559, 73.7868] },
+  { name: "Aundh", coords: [18.558, 73.8075] },
+  { name: "Sakalnagar", coords: [18.5535, 73.8165] },
+  { name: "SPPU (Pune University)", coords: [18.5482, 73.8249] },
+  { name: "Agriculture College", coords: [18.5385, 73.8415] },
+  { name: "District Court Interchange", coords: [18.5236, 73.8548], interchange: true },
 ];
 
 const EXTRA_HUBS = [
@@ -105,16 +115,28 @@ export default function PuneMetroMap({ origin, destination }) {
     const origL = (origin || "").toLowerCase();
     const destL = (destination || "").toLowerCase();
 
+    if (origL.includes("vanaz") && destL.includes("hinjawadi")) {
+      return [
+        { name: "Vanaz (Line 2 Aqua)", coords: [18.5105, 73.8077] },
+        { name: "Deccan Gymkhana", coords: [18.5166, 73.8442] },
+        { name: "District Court Interchange", coords: [18.5236, 73.8548] },
+        { name: "Agriculture College", coords: [18.5385, 73.8415] },
+        { name: "SPPU (Pune University)", coords: [18.5482, 73.8249] },
+        { name: "Aundh", coords: [18.558, 73.8075] },
+        { name: "Wakad Chowk", coords: [18.5987, 73.7615] },
+        { name: "Hinjawadi Phase-I (Line 3 Pink)", coords: [18.5913, 73.7389] },
+      ];
+    }
+
     if (origL.includes("katraj") && destL.includes("hinjawadi")) {
       return [
-        { name: "Katraj (PMPML Feeder)", coords: start },
-        { name: "Swargate Metro", coords: [18.5018, 73.8636] },
-        { name: "Civil Court Interchange", coords: [18.5236, 73.8548] },
-        { name: "Shivajinagar", coords: [18.5326, 73.8495] },
-        { name: "Baner", coords: [18.559, 73.7868] },
-        { name: "Balewadi Stadium", coords: [18.5742, 73.7796] },
+        { name: "Katraj", coords: start },
+        { name: "Swargate (Line 1 Purple)", coords: [18.5018, 73.8636] },
+        { name: "District Court Interchange", coords: [18.5236, 73.8548] },
+        { name: "SPPU (Pune University)", coords: [18.5482, 73.8249] },
+        { name: "Aundh", coords: [18.558, 73.8075] },
         { name: "Wakad Chowk", coords: [18.5987, 73.7615] },
-        { name: "Hinjawadi Phase 1", coords: end },
+        { name: "Hinjawadi Phase-I (Line 3 Pink)", coords: [18.5913, 73.7389] },
       ];
     }
 
@@ -202,7 +224,7 @@ export default function PuneMetroMap({ origin, destination }) {
     if (showPink) {
       L.polyline(
         PINK_CORRIDOR.map((s) => s.coords),
-        { color: "#E83E8C", weight: 4, dashArray: "6 6", opacity: 0.85 }
+        { color: "#E83E8C", weight: 4, opacity: 0.9 }
       ).addTo(map);
       PINK_CORRIDOR.forEach((s) => {
         L.circleMarker(s.coords, {
@@ -212,7 +234,7 @@ export default function PuneMetroMap({ origin, destination }) {
           fillColor: "#E83E8C",
           fillOpacity: 1,
         })
-          .bindTooltip(`${s.name} (Line 3 — Under Construction)`)
+          .bindTooltip(`${s.name} (Line 3 Pink Line · Operational)`)
           .addTo(map);
       });
     }
