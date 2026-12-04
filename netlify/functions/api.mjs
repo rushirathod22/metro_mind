@@ -70,7 +70,7 @@ async function callGemini({ prompt, imageBase64, imageMime, jsonMode = true }) {
   const apiKey = typeof Netlify !== "undefined" ? Netlify.env.get("GEMINI_API_KEY") : process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === "your_gemini_api_key_here") return null;
 
-  const model = (typeof Netlify !== "undefined" ? Netlify.env.get("GEMINI_MODEL") : process.env.GEMINI_MODEL) || "gemini-flash-latest";
+  const model = (typeof Netlify !== "undefined" ? Netlify.env.get("GEMINI_MODEL") : process.env.GEMINI_MODEL) || "gemini-3.1-flash-lite";
   const parts = [];
   if (imageBase64 && imageMime) {
     parts.push({ inline_data: { mime_type: imageMime, data: imageBase64 } });
