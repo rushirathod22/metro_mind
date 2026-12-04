@@ -57,12 +57,26 @@ const EXTRA_HUBS = [
 const ALL_NODES = [...PURPLE_LINE, ...AQUA_LINE, ...PINK_CORRIDOR, ...EXTRA_HUBS];
 
 function findNodeCoords(query, fallback) {
-  const q = (query || "").toLowerCase();
-  const match = ALL_NODES.find((n) => {
-    const firstWord = n.name.toLowerCase().split(" ")[0];
-    return q.includes(firstWord) || n.name.toLowerCase().includes(q.split(",")[0].trim());
+  // Strip ", pune" so "Hinjawadi Phase 1, Pune" never matches "Pune Railway Station"
+  const q = (query || "")
+    .toLowerCase()
+    .replace(/,\s*pune/g, "")
+    .trim();
+  if (!q) return fallback;
+
+  // 1. Exact or full-name substring match first
+  const exact = ALL_NODES.find(
+    (n) => q.includes(n.name.toLowerCase()) || n.name.toLowerCase().includes(q)
+  );
+  if (exact) return exact.coords;
+
+  // 2. Token match ignoring generic words like "pune" or "phase"
+  const tokens = q.split(/\s+/).filter((t) => t.length > 2 && !["pune", "phase", "station", "interchange"].includes(t));
+  const tokenMatch = ALL_NODES.find((n) => {
+    const nl = n.name.toLowerCase();
+    return tokens.some((tok) => nl.includes(tok));
   });
-  return match ? match.coords : fallback;
+  return tokenMatch ? tokenMatch.coords : fallback;
 }
 
 export default function PuneMetroMap({ origin, destination }) {
@@ -76,24 +90,40 @@ export default function PuneMetroMap({ origin, destination }) {
   const [showPink, setShowPink] = useState(true);
   const [tracking, setTracking] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [currentStopName, setCurrentStopName] = useState("");
   const [gpsStatus, setGpsStatus] = useState("");
 
-  const activeRoutePoints = useMemo(() => {
-    const start = findNodeCoords(origin, [18.4529, 73.8652]); // Katraj default
-    const end = findNodeCoords(destination, [18.5913, 73.7389]); // Hinjawadi Phase 1 default
-    const swargate = [18.5018, 73.8636];
-    const civilCourt = [18.5236, 73.8548];
-    const shivajinagar = [18.5326, 73.8495];
-    const balewadi = [18.5742, 73.7796];
+  const activeRouteData = useMemo(() => {
+    const start = findNodeCoords(origin, [18.4529, 73.8652]);
+    const end = findNodeCoords(destination, [18.5913, 73.7389]);
 
-    // If Katraj -> Hinjawadi corridor, trace the real Pune corridor waypoints
     const isKatraj = (origin || "").toLowerCase().includes("katraj");
     const isHinjawadi = (destination || "").toLowerCase().includes("hinjawadi");
+
     if (isKatraj && isHinjawadi) {
-      return [start, swargate, civilCourt, shivajinagar, balewadi, end];
+      return [
+        { name: "Katraj (PMPML Feeder)", coords: start },
+        { name: "Swargate Metro", coords: [18.5018, 73.8636] },
+        { name: "Civil Court Interchange", coords: [18.5236, 73.8548] },
+        { name: "Shivajinagar", coords: [18.5326, 73.8495] },
+        { name: "Baner", coords: [18.559, 73.7868] },
+        { name: "Balewadi Stadium", coords: [18.5742, 73.7796] },
+        { name: "Wakad Chowk", coords: [18.5987, 73.7615] },
+        { name: "Hinjawadi Phase 1", coords: end },
+      ];
     }
-    return [start, civilCourt, end];
+
+    return [
+      { name: origin || "Origin", coords: start },
+      { name: "Civil Court Interchange", coords: [18.5236, 73.8548] },
+      { name: destination || "Destination", coords: end },
+    ];
   }, [origin, destination]);
+
+  const activeRoutePoints = useMemo(
+    () => activeRouteData.map((p) => p.coords),
+    [activeRouteData]
+  );
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
@@ -105,20 +135,21 @@ export default function PuneMetroMap({ origin, destination }) {
     const map = L.map(mapContainerRef.current, {
       center: [18.5236, 73.845],
       zoom: 12,
+      minZoom: 11,
       zoomControl: true,
     });
     mapRef.current = map;
 
-    // Free CartoDB Dark Matter tiles (no API key required)
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap &copy; CARTO",
+    // 100% Free OpenStreetMap tiles (zero API-key watermarks) styled in dark-navy via CSS
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 18,
     }).addTo(map);
 
     if (showPurple) {
       L.polyline(
         PURPLE_LINE.map((s) => s.coords),
-        { color: "#A855F7", weight: 4, opacity: 0.75 }
+        { color: "#A855F7", weight: 4, opacity: 0.8 }
       ).addTo(map);
       PURPLE_LINE.forEach((s) => {
         L.circleMarker(s.coords, {
@@ -136,7 +167,7 @@ export default function PuneMetroMap({ origin, destination }) {
     if (showAqua) {
       L.polyline(
         AQUA_LINE.map((s) => s.coords),
-        { color: "#38BDF8", weight: 4, opacity: 0.75 }
+        { color: "#38BDF8", weight: 4, opacity: 0.8 }
       ).addTo(map);
       AQUA_LINE.forEach((s) => {
         L.circleMarker(s.coords, {
@@ -176,7 +207,7 @@ export default function PuneMetroMap({ origin, destination }) {
       opacity: 0.95,
     }).addTo(map);
 
-    // Origin & Destination Markers
+    // Origin, Interchange & Destination Markers with clean labels
     const startPt = activeRoutePoints[0];
     const endPt = activeRoutePoints[activeRoutePoints.length - 1];
 
@@ -187,7 +218,7 @@ export default function PuneMetroMap({ origin, destination }) {
       fillColor: "#38D996",
       fillOpacity: 1,
     })
-      .bindPopup(`<strong>Origin:</strong> ${origin || "Katraj, Pune"}`)
+      .bindTooltip(`Origin: ${origin || "Katraj"}`, { permanent: true, direction: "right", offset: [8, 0] })
       .addTo(map);
 
     L.circleMarker(endPt, {
@@ -197,10 +228,14 @@ export default function PuneMetroMap({ origin, destination }) {
       fillColor: "#E83E8C",
       fillOpacity: 1,
     })
-      .bindPopup(`<strong>Destination:</strong> ${destination || "Hinjawadi Phase 1"}`)
+      .bindTooltip(`Destination: ${destination || "Hinjawadi Phase 1"}`, {
+        permanent: true,
+        direction: "right",
+        offset: [8, 0],
+      })
       .addTo(map);
 
-    map.fitBounds(routeLine.getBounds(), { padding: [36, 36] });
+    map.fitBounds(routeLine.getBounds(), { padding: [55, 55] });
 
     return () => {
       map.remove();
@@ -222,7 +257,7 @@ export default function PuneMetroMap({ origin, destination }) {
         fillColor: "#FFBF69",
         fillOpacity: 1,
       })
-        .bindTooltip("Live Commute Tracker (Simulated)", { permanent: false })
+        .bindTooltip("Live Commute Tracker (Simulated)")
         .addTo(map);
     }
 
@@ -239,10 +274,11 @@ export default function PuneMetroMap({ origin, destination }) {
       const lat = lat1 + (lat2 - lat1) * frac;
       const lng = lng1 + (lng2 - lng1) * frac;
       trackerMarkerRef.current?.setLatLng([lat, lng]);
+      setCurrentStopName(activeRouteData[Math.min(activeRouteData.length - 1, idx + 1)]?.name || "");
     }, 120);
 
     return () => clearInterval(timer);
-  }, [tracking, activeRoutePoints]);
+  }, [tracking, activeRoutePoints, activeRouteData]);
 
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
@@ -269,7 +305,7 @@ export default function PuneMetroMap({ origin, destination }) {
           }
           mapRef.current.setView(coords, 13);
         }
-        setGpsStatus("Live GPS pinned on map.");
+        setGpsStatus("Live GPS pinned on Pune map.");
       },
       () => {
         setGpsStatus("Location permission denied — use Live Route Tracker.");
@@ -373,17 +409,32 @@ export default function PuneMetroMap({ origin, destination }) {
         </div>
       </div>
 
-      {gpsStatus && (
-        <div className="text-xs text-[#38BDF8] flex items-center gap-1.5">
-          <Navigation className="h-3.5 w-3.5" />
-          <span>{gpsStatus}</span>
+      {/* Live Tracking Status Bar */}
+      {(tracking || gpsStatus) && (
+        <div className="p-3 rounded-2xl bg-[#0B1020]/85 border border-[#E83E8C]/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+          {tracking ? (
+            <div className="flex items-center gap-2 text-[#FFBF69] font-medium">
+              <TrainFront className="h-4 w-4" />
+              <span>
+                En route toward <strong>{currentStopName}</strong> · {progress}% complete
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 text-[#38BDF8]">
+              <Navigation className="h-3.5 w-3.5" />
+              <span>{gpsStatus}</span>
+            </div>
+          )}
+          <span className="text-[11px] text-[#9CA3B8]">
+            Click any station dot to inspect line details
+          </span>
         </div>
       )}
 
-      {/* Map Container */}
+      {/* Map Container (Dark-Styled OpenStreetMap — No Watermarks) */}
       <div
         ref={mapContainerRef}
-        className="w-full h-[340px] sm:h-[400px] rounded-2xl overflow-hidden border border-white/10 z-10"
+        className="metromind-dark-map w-full h-[360px] sm:h-[420px] rounded-2xl overflow-hidden border border-white/10 z-10"
       />
     </div>
   );

@@ -9,7 +9,11 @@
     color: #F8FAFC;
   }
 
-  h1, h2, h3, h4, .font-display {
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
     font-family: "Space Grotesk", "Inter", sans-serif;
   }
 }
@@ -36,9 +40,20 @@
 }
 
 @keyframes scanLine {
-  0% { transform: translateY(0%); opacity: 0.2; }
-  50% { transform: translateY(100%); opacity: 0.9; }
-  100% { transform: translateY(0%); opacity: 0.2; }
+  0% {
+    transform: translateY(0%);
+    opacity: 0.2;
+  }
+
+  50% {
+    transform: translateY(100%);
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: translateY(0%);
+    opacity: 0.2;
+  }
 }
 
 .animate-scan {
@@ -46,9 +61,25 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .animate-scan,
   .animate-pulse,
   .animate-ping {
     animation: none !important;
   }
+}
+
+/* Sleek dark-navy street map styling for OpenStreetMap tiles (zero API-key watermarks) */
+.metromind-dark-map .leaflet-tile-pane {
+  filter: invert(93%) hue-rotate(195deg) brightness(0.92) contrast(0.92) saturate(0.85);
+}
+
+.metromind-dark-map .leaflet-control-attribution {
+  background: rgba(11, 16, 32, 0.78) !important;
+  color: #9CA3B8 !important;
+  font-size: 10px !important;
+}
+
+.metromind-dark-map .leaflet-control-attribution a {
+  color: #FF65B4 !important;
 }
