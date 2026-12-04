@@ -23,15 +23,18 @@ function modeIcon(mode = "") {
   return <Footprints className="h-4 w-4 text-[#38D996]" />;
 }
 
-function defaultLegMeta(mode = "", idx = 0) {
-  const m = mode.toLowerCase();
-  if (m.includes("bus") || idx === 0) {
-    return { title: "PMPML Low-Floor Feeder", fare: "₹20", mins: "18 min" };
-  }
-  if (m.includes("metro") || idx === 1) {
-    return { title: "Pune Metro Pink Line", fare: "₹35", mins: "22 min" };
-  }
-  return { title: "Verified Shared Last-Mile Pod", fare: "₹30", mins: "12 min" };
+function defaultLegMeta(step, idx = 0) {
+  const m = (step.mode || "").toLowerCase();
+  const title =
+    step.title ||
+    (m.includes("bus") || idx === 0
+      ? "PMPML Feeder"
+      : m.includes("metro") || idx === 1
+      ? "Pune Metro"
+      : "Last-Mile Connection");
+  const fare = step.cost_inr != null ? `₹${step.cost_inr}` : "Est. fare";
+  const mins = step.duration_minutes != null ? `${step.duration_minutes} min` : "Est. time";
+  return { title, fare, mins };
 }
 
 export default function RouteVisualization({
@@ -52,8 +55,10 @@ export default function RouteVisualization({
   if (!activeRoute) return null;
 
   const steps = activeRoute.steps || [];
-  const totalCost = activeRoute.estimated_cost_inr ?? 85;
-  const totalMins = activeRoute.estimated_duration_minutes ?? 52;
+  const summedCost = steps.reduce((acc, s) => acc + (Number(s.cost_inr) || 0), 0);
+  const summedMins = steps.reduce((acc, s) => acc + (Number(s.duration_minutes) || 0), 0);
+  const totalCost = activeRoute.estimated_cost_inr ?? (summedCost || 85);
+  const totalMins = activeRoute.estimated_duration_minutes ?? (summedMins || 52);
   const soloCabCost = totalCost + (activeRoute.rupees_saved_vs_cab ?? 140);
 
   return (
@@ -219,10 +224,10 @@ export default function RouteVisualization({
           </div>
         </div>
 
-        {/* All 3 Segments Rendered Clearly Side-by-Side */}
+        {/* All Segments Rendered Clearly Side-by-Side from Live API Data */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {steps.map((step, idx) => {
-            const meta = defaultLegMeta(step.mode, idx);
+            const meta = defaultLegMeta(step, idx);
             const isActive = idx === selectedStepIdx;
             return (
               <button

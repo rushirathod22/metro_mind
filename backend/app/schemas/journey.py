@@ -34,7 +34,10 @@ class JourneyPlanRequest(BaseModel):
 
 class JourneyStep(BaseModel):
     mode: str
+    title: Optional[str] = None
     instruction: str
+    cost_inr: Optional[int] = None
+    duration_minutes: Optional[int] = None
     source_status: SourceStatus = "unverified"
 
 

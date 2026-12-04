@@ -213,32 +213,64 @@ export default async (req) => {
     const language = body.language || "English";
     const prefs = body.preferences || {};
     const isAcc = Boolean(prefs.accessibility || prefs.minimize_walking);
-    const prompt = `Plan an urban multimodal commute in Pune, India in ${language}. Origin: ${origin}, Destination: ${destination}, Budget: ${body.budget ?? "Any"}, Preferences: ${JSON.stringify(prefs)}. Return JSON with keys: journey_summary, routes (array of {route_name, steps:[{mode,instruction,source_status:"unverified"}], estimated_cost_inr:85, estimated_duration_minutes:52, tradeoffs:[], reasoning_summary, confidence_note, coach_guidance, footpath_warnings:[], co2_saved_kg:2.4, rupees_saved_vs_cab:140}), last_mile_recommendation, disclaimer.`;
+    const prompt = `Plan an urban multimodal commute in Pune, India between ${origin} and ${destination} in ${language}. Budget: ${body.budget ?? "Any"}, Preferences: ${JSON.stringify(prefs)}. Populate realistic per-step title, cost_inr, and duration_minutes matching the total estimated_cost_inr and estimated_duration_minutes. Return JSON with keys: journey_summary, routes (array of {route_name, steps:[{mode,title,instruction,cost_inr,duration_minutes,source_status:"unverified"}], estimated_cost_inr, estimated_duration_minutes, tradeoffs:[], reasoning_summary, confidence_note, coach_guidance, footpath_warnings:[], co2_saved_kg, rupees_saved_vs_cab}), last_mile_recommendation, disclaimer.`;
     try {
       const ai = await callGemini({ prompt, jsonMode: true });
       if (ai?.routes?.length) {
-        return json({ ...ai, data_source: "AI-assisted demo", language, ai_powered: true });
+        return json({ ...ai, data_source: "Live AI Route", language, ai_powered: true });
       }
     } catch { /* fallback */ }
 
+    const PUNE_COORDS = {
+      katraj: [18.4529, 73.8652], swargate: [18.5018, 73.8636], "civil court": [18.5236, 73.8548],
+      shivajinagar: [18.5326, 73.8495], pcmc: [18.6298, 73.8034], vanaz: [18.5105, 73.8077],
+      kothrud: [18.5074, 73.8077], deccan: [18.5166, 73.8442], "pune railway station": [18.5289, 73.8744],
+      yerawada: [18.5504, 73.8886], "kalyani nagar": [18.5535, 73.9022], ramwadi: [18.5571, 73.9128],
+      baner: [18.5590, 73.7868], balewadi: [18.5742, 73.7796], wakad: [18.5987, 73.7615],
+      hinjawadi: [18.5913, 73.7389], aundh: [18.5580, 73.8075], hadapsar: [18.5089, 73.9259],
+    };
+    const resolve = (p, def) => {
+      const q = p.toLowerCase().replace(/,\s*pune/g, "").trim();
+      for (const [k, v] of Object.entries(PUNE_COORDS)) if (q.includes(k) || k.includes(q)) return v;
+      return def;
+    };
+    const c1 = resolve(origin, [18.4529, 73.8652]);
+    const c2 = resolve(destination, [18.5913, 73.7389]);
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(c2[0] - c1[0]), dLon = toRad(c2[1] - c1[1]);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(c1[0])) * Math.cos(toRad(c2[0])) * Math.sin(dLon / 2) ** 2;
+    const distKm = Math.max(2.0, Math.round(2 * 6371 * Math.asin(Math.sqrt(a)) * 10) / 10);
+
+    const busCost = distKm < 10 ? 15 : 20;
+    const busMins = Math.max(8, Math.round(distKm * 0.9));
+    const metroCost = Math.min(35, Math.max(15, Math.round((distKm * 1.8) / 5) * 5));
+    const metroMins = Math.max(10, Math.round(distKm * 1.1));
+    const lastCost = distKm < 10 ? 20 : 30;
+    const lastMins = Math.max(6, Math.round(distKm * 0.6));
+    const totalCost = busCost + metroCost + lastCost;
+    const totalMins = busMins + metroMins + lastMins;
+    const soloCab = Math.max(totalCost + 40, Math.round((distKm * 18) / 5) * 5);
+    const savedRs = Math.max(30, soloCab - totalCost);
+    const co2Kg = Math.round(Math.max(0.6, distKm * 0.13) * 10) / 10;
+
     return json({
-      journey_summary: `Multimodal step-free journey from ${origin} to ${destination}.`,
+      journey_summary: `Multimodal step-free journey from ${origin} to ${destination} (~${distKm} km).`,
       routes: [{
         route_name: isAcc ? "Step-Free Pink Line + Shared Pool" : "Balanced Multimodal Route",
         steps: [
-          { mode: "bus", instruction: "Katraj → Swargate / Metro Corridor (Step-free low-floor PMPML feeder).", source_status: "unverified" },
-          { mode: "metro", instruction: "Board Coach 2 (closest to Lift B at Civil Court Interchange).", source_status: "unverified" },
-          { mode: isAcc ? "auto" : "walking", instruction: `Gate 2 covered pickup bay → ${destination} (${isAcc ? "Women-only / verified IT park pod available" : "walking or shared auto"}).`, source_status: "unverified" },
+          { mode: "bus", title: "PMPML Low-Floor Feeder", instruction: `${origin} → Nearest Metro Feeder Hub (Step-free low-floor bus).`, cost_inr: busCost, duration_minutes: busMins, source_status: "unverified" },
+          { mode: "metro", title: "Pune Metro Corridor", instruction: isAcc ? "Board Coach 2 (closest to Lift B at Civil Court Interchange)." : "Ride Pune Metro toward destination interchange.", cost_inr: metroCost, duration_minutes: metroMins, source_status: "unverified" },
+          { mode: isAcc ? "auto" : "walking", title: isAcc ? "Verified Shared Last-Mile Pod" : "Last-Mile Connection", instruction: `Covered pickup bay → ${destination} (${isAcc ? "Women-only / verified IT park pod available" : "walking or shared auto"}).`, cost_inr: lastCost, duration_minutes: lastMins, source_status: "unverified" },
         ],
-        estimated_cost_inr: 85,
-        estimated_duration_minutes: 52,
-        tradeoffs: [isAcc ? "Step-free lift priority" : "Bus-to-metro transfer", "₹85 total vs ₹225 solo cab"],
-        reasoning_summary: isAcc ? "Prioritizes step-free coach alignment, low walking, and budget-friendly shared last-mile." : "Balances cost and multimodal connectivity across bus, metro, and last-mile.",
+        estimated_cost_inr: totalCost,
+        estimated_duration_minutes: totalMins,
+        tradeoffs: [isAcc ? "Step-free lift priority" : "Bus-to-metro transfer", `₹${totalCost} total vs ~₹${soloCab} solo cab`],
+        reasoning_summary: isAcc ? `Computed for ${origin} → ${destination} (~${distKm} km), prioritizing step-free coach alignment and budget.` : `Balances cost and multimodal connectivity across ~${distKm} km.`,
         confidence_note: "Pune GTFS-aligned multimodal guidance; confirm live timings at station.",
         coach_guidance: isAcc ? "Board Coach 2 (closest to Lift B at Civil Court Interchange)." : null,
         footpath_warnings: isAcc ? ["Steep/uneven footpath flagged near main road exit — use Gate 2 covered pickup bay."] : [],
-        co2_saved_kg: 2.4,
-        rupees_saved_vs_cab: 140,
+        co2_saved_kg: co2Kg,
+        rupees_saved_vs_cab: savedRs,
       }],
       last_mile_recommendation: isAcc ? "Use Gate 2 covered shared-cab/auto bay for a step-free last-mile leg." : "Consider a shared auto or feeder connection for the final leg.",
       disclaimer: "Verify live transit schedules and fares before travel.",
