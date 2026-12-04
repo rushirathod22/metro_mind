@@ -127,22 +127,26 @@ class GeminiService:
                 last_error = exc
                 logger.warning("Gemini structured output validation failed (attempt %d)", attempt + 1)
             except Exception as exc:
-                logger.warning("Gemini API call failed (%s), retrying with fallback model...", type(exc).__name__)
-                try:
-                    fallback_resp = self._client.models.generate_content(
-                        model="gemini-2.5-flash-lite",
-                        contents=contents,
-                        config=types.GenerateContentConfig(
-                            system_instruction=METROMIND_SYSTEM_PROMPT,
-                            response_mime_type="application/json",
-                            temperature=0.3,
-                        ),
-                    )
-                    parsed = json.loads(_strip_markdown_fences(fallback_resp.text or ""))
-                    return response_model.model_validate(parsed)
-                except Exception as exc2:
-                    logger.error("Gemini fallback call failed: %s", type(exc2).__name__)
-                    raise GeminiUnavailableError("AI service is temporarily unavailable.") from exc2
+                logger.warning("Gemini API call failed (%s), retrying with fallback models...", type(exc).__name__)
+                for fb_model in ("gemini-flash-latest", "gemini-3.1-flash-lite", "gemini-3.5-flash"):
+                    if fb_model == self._model:
+                        continue
+                    try:
+                        fallback_resp = self._client.models.generate_content(
+                            model=fb_model,
+                            contents=contents,
+                            config=types.GenerateContentConfig(
+                                system_instruction=METROMIND_SYSTEM_PROMPT,
+                                response_mime_type="application/json",
+                                temperature=0.3,
+                            ),
+                        )
+                        parsed = json.loads(_strip_markdown_fences(fallback_resp.text or ""))
+                        return response_model.model_validate(parsed)
+                    except Exception as exc2:
+                        last_error = exc2
+                        logger.warning("Gemini fallback %s failed: %s", fb_model, type(exc2).__name__)
+                raise GeminiUnavailableError("AI service is temporarily unavailable.") from last_error
 
         raise GeminiUnavailableError(
             "AI response could not be structured properly."
