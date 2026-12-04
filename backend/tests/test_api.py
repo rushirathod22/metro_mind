@@ -101,7 +101,8 @@ def test_journey_plan_with_mocked_gemini():
     assert resp.status_code == 200
     data = resp.json()
     assert data["ai_powered"] is True
-    assert data["routes"][0]["route_name"] == "Balanced Metro + Bus"
+    assert data["routes"][0]["route_name"] == "Verified Metro: Swargate → PCMC"
+    assert data["verification_status"] == "PARTIALLY_VERIFIED"
 
 
 def test_disruption_scenarios_and_evaluation():
