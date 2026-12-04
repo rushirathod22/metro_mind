@@ -76,19 +76,6 @@ function SoftClouds({ isDay, reducedMotion }) {
   );
 }
 
-function CameraRig({ reducedMotion }) {
-  useFrame((state) => {
-    if (reducedMotion) return;
-    // Interactive cursor-driven camera movement
-    const targetX = 3.2 + state.pointer.x * 1.8;
-    const targetY = 2.3 + state.pointer.y * 0.9;
-    state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, targetX, 0.05);
-    state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, targetY, 0.05);
-    state.camera.lookAt(1.2, 0.2, 0);
-  });
-  return null;
-}
-
 function PuneMetroCoach({ isLead = false, isTail = false, isDay }) {
   return (
     <group>
@@ -407,7 +394,6 @@ export default function MetroScene3D({ reducedMotion = false, mode = "day" }) {
       />
       {!isDay && <pointLight position={[3, 4, 6]} intensity={2.6} color="#FF65B4" distance={24} />}
 
-      <CameraRig reducedMotion={reducedMotion} />
       <SkyBackdrop isDay={isDay} />
       <SoftClouds isDay={isDay} reducedMotion={reducedMotion} />
       <group position={[2.4, -1.05, 0]} rotation={[0, -0.18, 0]}>

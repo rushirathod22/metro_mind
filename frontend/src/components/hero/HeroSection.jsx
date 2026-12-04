@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Moon, Move3d, Sparkles, Sun, TrainFront } from "lucide-react";
+import { ArrowRight, Moon, Sparkles, Sun, TrainFront } from "lucide-react";
 
 const MetroScene3D = lazy(() => import("./MetroScene3D"));
 
@@ -81,12 +81,8 @@ export default function HeroSection({ onPlanClick, onExploreClick }) {
         <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0B1020] via-[#0B1020]/60 to-transparent pointer-events-none" />
       </div>
 
-      {/* Top-Right 3D Day / Night Toggle & Cursor Hint */}
+      {/* Top-Right 3D Day / Night Toggle */}
       <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-end items-center gap-2">
-        <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B1020]/65 backdrop-blur-md border border-white/15 text-[11px] text-[#F8FAFC]">
-          <Move3d className="h-3.5 w-3.5 text-[#FF65B4]" />
-          Move cursor to tilt 3D view
-        </span>
         <button
           type="button"
           onClick={() => setSceneMode(isDay ? "night" : "day")}
