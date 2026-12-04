@@ -29,17 +29,17 @@
   },
   {
     "source_id": "src_pmpml_gtfs",
-    "source_name": "PMPML Bus GTFS Feed",
-    "source_url": "https://pmpml.org/",
-    "publisher": "Pune Mahanagar Parivahan Mahamandal Ltd (PMPML)",
-    "source_type": "OFFICIAL_SOURCE",
-    "license": "Not available / Not imported",
-    "fetched_at": null,
-    "published_at": null,
-    "dataset_version": "NONE",
-    "coverage_description": "No validated official PMPML GTFS routes.txt / trips.txt / stop_times.txt schedule feed is imported in this environment. Bus route numbers and bus schedules are UNAVAILABLE.",
-    "validation_status": "UNAVAILABLE",
-    "freshness_status": "UNAVAILABLE"
+    "source_name": "PMPML Bus GTFS Feed (Community Compat)",
+    "source_url": "https://raw.githubusercontent.com/croyla/pmpml-gtfs/refs/heads/main/pmpml_gtfs_compat.zip",
+    "publisher": "BLRTransit (Community-maintained GTFS for PMPML; MobilityDatabase mdb-3137)",
+    "source_type": "COMMUNITY_DATA",
+    "license": "Community / Open Transit Data",
+    "fetched_at": "2026-12-05T00:05:00+05:30",
+    "published_at": "2026-11-14",
+    "dataset_version": "20261114-20270513",
+    "coverage_description": "Community-maintained PMPML GTFS feed imported into SQLite (346 routes, 7,011 stops, 9,738 trips, 403,618 stop_times, 281,078 shape points). Valid for 20261114–20270513.",
+    "validation_status": "VALIDATED",
+    "freshness_status": "CURRENT"
   },
   {
     "source_id": "src_osm_walking",

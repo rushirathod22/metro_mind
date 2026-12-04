@@ -2,6 +2,7 @@ from collections import deque
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.schemas.journey import JourneyPlanRequest, JourneyStep
+from app.services.pmpml_data_service import pmpml_data_service
 from app.services.metro_data_service import (
     find_nearest_operational_station,
     get_operational_stations,
@@ -13,6 +14,71 @@ from app.services.metro_data_service import (
 
 # Maximum realistic walking access radius to board an operational Metro station (1.8 km)
 MAX_WALK_ACCESS_KM = 1.8
+
+
+def _build_gtfs_bus_steps(
+    orig_coords: Tuple[float, float],
+    dest_coords: Tuple[float, float],
+    orig_label: str,
+    dest_label: str,
+) -> Tuple[List[JourneyStep], bool, Optional[Dict[str, Any]]]:
+    """Query the imported PMPML GTFS SQLite database for a real scheduled bus leg."""
+    bus = pmpml_data_service.find_direct_bus_connection(orig_coords, dest_coords)
+    if not bus:
+        return [], False, None
+
+    bus_steps: List[JourneyStep] = []
+    board_walk_m = round(bus["board_walk_km"] * 1000)
+    if board_walk_m > 50:
+        bus_steps.append(
+            JourneyStep(
+                mode="walking",
+                title=f"Walk to {bus['board_stop_name']} Bus Stop",
+                instruction=(
+                    f"Walk ~{board_walk_m} m ({walking_minutes(board_walk_m)} min est.) "
+                    f"from {orig_label} to {bus['board_stop_name']}."
+                ),
+                cost_inr=0,
+                duration_minutes=walking_minutes(board_walk_m),
+                source_status="verified",
+            )
+        )
+
+    headsign = bus["trip_headsign"] or bus["alight_stop_name"]
+    route_desc = f" ({bus['route_long_name']})" if bus.get("route_long_name") else ""
+    bus_steps.append(
+        JourneyStep(
+            mode="bus",
+            title=f"PMPML Bus {bus['route_short_name']}: {bus['board_stop_name']} → {bus['alight_stop_name']}",
+            instruction=(
+                f"Board PMPML Route {bus['route_short_name']}{route_desc} at {bus['board_stop_name']} "
+                f"(dep. {bus['board_departure_time']}) towards {headsign}, "
+                f"travelling {bus['stop_count']} stop(s) to {bus['alight_stop_name']} "
+                f"(arr. {bus['alight_arrival_time']}). [Source: COMMUNITY_DATA / BLRTransit GTFS]"
+            ),
+            cost_inr=None,
+            duration_minutes=bus["duration_minutes"],
+            source_status="verified",
+        )
+    )
+
+    alight_walk_m = round(bus["alight_walk_km"] * 1000)
+    if alight_walk_m > 50:
+        bus_steps.append(
+            JourneyStep(
+                mode="walking",
+                title=f"Walk to {dest_label}",
+                instruction=(
+                    f"Alight at {bus['alight_stop_name']} and walk ~{alight_walk_m} m "
+                    f"({walking_minutes(alight_walk_m)} min est.) to {dest_label}."
+                ),
+                cost_inr=0,
+                duration_minutes=walking_minutes(alight_walk_m),
+                source_status="verified",
+            )
+        )
+
+    return bus_steps, True, bus
 
 
 def _build_metro_graph() -> Tuple[Dict[str, Dict[str, Any]], Dict[str, List[Tuple[str, str]]]]:
@@ -254,6 +320,7 @@ def compute_verified_itinerary(req: JourneyPlanRequest) -> Dict[str, Any]:
 
     # Access leg
     has_unverified_gap = False
+    has_community_gtfs_bus = False
     if board_dist_km <= MAX_WALK_ACCESS_KM:
         walk_m = walking_distance_m(orig["coords"], (board_st["lat"], board_st["lng"]))
         if walk_m > 50:
@@ -268,24 +335,38 @@ def compute_verified_itinerary(req: JourneyPlanRequest) -> Dict[str, Any]:
                 )
             )
     else:
-        has_unverified_gap = True
-        warnings.append(
-            f"{orig['name']} is ~{round(board_dist_km, 1)} km from the nearest operational Metro station ({board_st['station_name']}). "
-            "No validated PMPML GTFS bus schedule is available for this feeder leg."
+        bus_steps, found_bus, bus_info = _build_gtfs_bus_steps(
+            orig["coords"],
+            (board_st["lat"], board_st["lng"]),
+            orig["name"],
+            f"{board_st['station_name']} Metro",
         )
-        steps.append(
-            JourneyStep(
-                mode="bus",
-                title=f"Feeder Connection Needed: {orig['name']} → {board_st['station_name']}",
-                instruction=(
-                    f"Travel ~{round(board_dist_km, 1)} km from {orig['name']} to {board_st['station_name']} Metro. "
-                    "Connecting PMPML bus route/schedule is UNAVAILABLE in the current dataset."
-                ),
-                cost_inr=None,
-                duration_minutes=None,
-                source_status="unverified",
+        if found_bus and bus_info:
+            has_community_gtfs_bus = True
+            steps.extend(bus_steps)
+            warnings.append(
+                f"Feeder bus Route {bus_info['route_short_name']} uses community-maintained GTFS data "
+                "(COMMUNITY_DATA / BLRTransit, 20261114–20270513); verify live PMPML departure on-site."
             )
-        )
+        else:
+            has_unverified_gap = True
+            warnings.append(
+                f"{orig['name']} is ~{round(board_dist_km, 1)} km from the nearest operational Metro station ({board_st['station_name']}). "
+                "No active PMPML GTFS bus trip was found for this feeder leg."
+            )
+            steps.append(
+                JourneyStep(
+                    mode="bus",
+                    title=f"Feeder Connection Needed: {orig['name']} → {board_st['station_name']}",
+                    instruction=(
+                        f"Travel ~{round(board_dist_km, 1)} km from {orig['name']} to {board_st['station_name']} Metro. "
+                        "No matching PMPML GTFS bus trip/schedule was found for this leg."
+                    ),
+                    cost_inr=None,
+                    duration_minutes=None,
+                    source_status="unverified",
+                )
+            )
 
     # Multi-line Metro graph search (supports all 3 operational lines!)
     has_verified_metro = False
@@ -319,29 +400,47 @@ def compute_verified_itinerary(req: JourneyPlanRequest) -> Dict[str, Any]:
                 )
             )
     else:
-        has_unverified_gap = True
-        warnings.append(
-            f"We verified the available metro segment to {alight_st['station_name']}, but could not verify a connecting PMPML bus service "
-            f"to {dest['name']} (~{round(alight_dist_km, 1)} km away) because no validated PMPML schedule feed is loaded."
+        bus_steps, found_bus, bus_info = _build_gtfs_bus_steps(
+            (alight_st["lat"], alight_st["lng"]),
+            dest["coords"],
+            f"{alight_st['station_name']} Metro",
+            dest["name"],
         )
-        steps.append(
-            JourneyStep(
-                mode="bus",
-                title=f"Unverified Last-Mile Segment: {alight_st['station_name']} → {dest['name']}",
-                instruction=(
-                    f"{dest['name']} is ~{round(alight_dist_km, 1)} km from {alight_st['station_name']} Metro. "
-                    "Verified PMPML bus route number and schedule are UNAVAILABLE; check local PMPML/shared last-mile options."
-                ),
-                cost_inr=None,
-                duration_minutes=None,
-                source_status="unverified",
+        if found_bus and bus_info:
+            has_community_gtfs_bus = True
+            steps.extend(bus_steps)
+            warnings.append(
+                f"Last-mile bus Route {bus_info['route_short_name']} uses community-maintained GTFS data "
+                "(COMMUNITY_DATA / BLRTransit, 20261114–20270513); verify live PMPML departure on-site."
             )
-        )
+        else:
+            has_unverified_gap = True
+            warnings.append(
+                f"We verified the available metro segment to {alight_st['station_name']}, but could not verify a connecting PMPML bus service "
+                f"to {dest['name']} (~{round(alight_dist_km, 1)} km away) in the loaded GTFS dataset."
+            )
+            steps.append(
+                JourneyStep(
+                    mode="bus",
+                    title=f"Unverified Last-Mile Segment: {alight_st['station_name']} → {dest['name']}",
+                    instruction=(
+                        f"{dest['name']} is ~{round(alight_dist_km, 1)} km from {alight_st['station_name']} Metro. "
+                        "No matching PMPML GTFS bus trip was found; check local PMPML/shared last-mile options."
+                    ),
+                    cost_inr=None,
+                    duration_minutes=None,
+                    source_status="unverified",
+                )
+            )
 
-    if has_verified_metro and not has_unverified_gap:
+    if (has_verified_metro or has_community_gtfs_bus) and not has_unverified_gap:
         verification_status = "VERIFIED"
-        data_status = "NETWORK_VERIFIED_SCHEDULE_UNAVAILABLE"
-    elif has_verified_metro and has_unverified_gap:
+        data_status = (
+            "METRO_AND_COMMUNITY_GTFS_VERIFIED"
+            if has_community_gtfs_bus
+            else "NETWORK_VERIFIED_SCHEDULE_UNAVAILABLE"
+        )
+    elif (has_verified_metro or has_community_gtfs_bus) and has_unverified_gap:
         verification_status = "PARTIALLY_VERIFIED"
         data_status = "PMPML_SCHEDULE_DATA_UNAVAILABLE"
     else:

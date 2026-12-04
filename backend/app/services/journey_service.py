@@ -42,7 +42,7 @@ You are MetroMind, a Pune public transport journey explanation assistant.
 Your task is to explain ONLY the verified/calculated journey information supplied below in {req.language}.
 
 STRICT RULES:
-1. Never invent bus numbers (do NOT mention route numbers like 158, 163, 207, etc. because they are not in the supplied itinerary).
+1. Never invent bus numbers — ONLY mention a bus route number if it explicitly appears in the supplied itinerary legs.
 2. Never invent metro station names or claim UNDER_CONSTRUCTION stations are operational.
 3. Never invent departure or arrival times.
 4. Never invent fares where cost_inr is null.
@@ -73,9 +73,16 @@ def plan_journey(req: JourneyPlanRequest) -> JourneyPlanResponse:
     # Only report verified fare if all legs have known cost; otherwise None (Fare unavailable)
     total_cost = sum(known_costs) if len(known_costs) == len(steps) else None
 
-    if v_status == "VERIFIED":
+    if v_status == "VERIFIED" and itinerary.get("data_status") == "METRO_AND_COMMUNITY_GTFS_VERIFIED":
+        default_summary = f"Pune Metro + scheduled PMPML bus route from {req.origin} to {req.destination} (Metro official + Community GTFS)."
+        default_reasoning = (
+            "Metro segments use official Pune Metro / PMRDA network data; "
+            "PMPML bus legs use the community-maintained BLRTransit GTFS feed (20261114–20270513)."
+        )
+        default_last_mile = "Follow the scheduled PMPML bus stop and walking directions; verify live bus arrival on-site."
+    elif v_status == "VERIFIED":
         default_summary = f"Verified Pune Metro + walking route from {req.origin} to {req.destination}."
-        default_reasoning = "All Metro stations and corridor sequences are verified against MAHA Metro official data."
+        default_reasoning = "All Metro stations and corridor sequences are verified against MAHA Metro / PMRDA official data."
         default_last_mile = "Walk from the alighting Metro station to your destination."
     elif v_status == "PARTIALLY_VERIFIED":
         default_summary = (

@@ -102,7 +102,8 @@ def test_journey_plan_with_mocked_gemini():
     data = resp.json()
     assert data["ai_powered"] is True
     assert data["routes"][0]["route_name"] == "Verified Metro: Swargate → Hinjawadi Phase-I"
-    assert data["verification_status"] == "PARTIALLY_VERIFIED"
+    assert data["verification_status"] == "VERIFIED"
+    assert data["data_status"] == "METRO_AND_COMMUNITY_GTFS_VERIFIED"
 
 
 def test_disruption_scenarios_and_evaluation():
@@ -319,7 +320,7 @@ def test_prd_vanaz_to_pcmc_via_district_court():
     assert "Line 1" in steps[2]["title"]
 
 
-def test_prd_viman_nagar_to_wagholi_no_fabricated_bus():
+def test_prd_viman_nagar_to_wagholi_uses_gtfs_without_invented_fares():
     with patch("app.services.journey_service.GeminiService.is_configured", False):
         resp = client.post(
             "/api/v1/journey/plan",
@@ -327,9 +328,10 @@ def test_prd_viman_nagar_to_wagholi_no_fabricated_bus():
         )
     assert resp.status_code == 200
     data = resp.json()
-    assert data["verification_status"] == "UNVERIFIED"
+    assert data["verification_status"] == "VERIFIED"
+    assert data["data_status"] == "METRO_AND_COMMUNITY_GTFS_VERIFIED"
     assert data["routes"][0]["estimated_cost_inr"] is None
-    assert any("PMPML" in w for w in data["warnings"])
+    assert any("COMMUNITY_DATA" in s["instruction"] for s in data["routes"][0]["steps"] if s["mode"] == "bus")
 
 
 def test_prd_under_construction_station_not_used_as_operational():
@@ -360,4 +362,56 @@ def test_prd_stations_sources_and_coverage_endpoints():
 
     cov = client.get("/api/v1/data/coverage")
     assert cov.status_code == 200
-    assert cov.json()["modes"]["pmpml_bus"]["status"] == "UNAVAILABLE"
+    assert cov.json()["modes"]["pmpml_bus"]["status"] == "COMMUNITY_DATA"
+
+
+def test_gtfs_vanaz_to_wagholi_multimodal():
+    """Required test: Vanaz -> Ramwadi (Line 2 Aqua) + real GTFS PMPML bus to Wagholi."""
+    with patch("app.services.journey_service.GeminiService.is_configured", False):
+        resp = client.post(
+            "/api/v1/journey/plan",
+            json={"origin": "Vanaz", "destination": "Wagholi", "language": "English"},
+        )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["verification_status"] == "VERIFIED"
+    assert data["data_status"] == "METRO_AND_COMMUNITY_GTFS_VERIFIED"
+    steps = data["routes"][0]["steps"]
+    assert any(s["mode"] == "metro" and "Line 2" in s["title"] and "Ramwadi" in s["title"] for s in steps)
+    bus_steps = [s for s in steps if s["mode"] == "bus"]
+    assert len(bus_steps) == 1
+    assert bus_steps[0]["source_status"] == "verified"
+    assert "COMMUNITY_DATA / BLRTransit GTFS" in bus_steps[0]["instruction"]
+    assert data["routes"][0]["estimated_cost_inr"] is None
+
+
+def test_gtfs_stops_routes_and_quality_endpoints():
+    stops = client.get("/api/v1/stops?lat=18.5808&lng=73.9787&radius_km=1.2")
+    assert stops.status_code == 200
+    assert stops.json()["count"] >= 1
+    assert stops.json()["source_type"] == "COMMUNITY_DATA"
+
+    routes = client.get("/api/v1/routes/bus?q=163")
+    assert routes.status_code == 200
+    assert routes.json()["source_type"] == "COMMUNITY_DATA"
+
+    quality = client.get("/api/v1/data/quality")
+    assert quality.status_code == 200
+    q_data = quality.json()
+    assert q_data["gtfs_db_available"] is True
+    assert q_data["quality_report"]["validation"]["status"] == "VALIDATED"
+    assert q_data["quality_report"]["counts"]["routes"] == 346
+    assert q_data["quality_report"]["counts"]["stops"] == 7011
+    assert q_data["quality_report"]["counts"]["trips"] == 9738
+
+
+def test_gtfs_calendar_out_of_range_returns_none():
+    from datetime import datetime
+    from app.services.pmpml_data_service import pmpml_data_service
+
+    res = pmpml_data_service.find_direct_bus_connection(
+        (18.5571, 73.9128),
+        (18.5808, 73.9787),
+        target_date=datetime(2028, 1, 1),
+    )
+    assert res is None

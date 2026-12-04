@@ -26,3 +26,7 @@ frontend/dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Generated / Large GTFS Artifacts (rebuilt via backend/scripts/import_gtfs.py)
+backend/app/data/metromind_gtfs.db
+backend/app/data/gtfs/extracted/
