@@ -31,6 +31,9 @@ PUNE_COORDS: dict[str, Tuple[float, float]] = {
     "hinjawadi": (18.5913, 73.7389),
     "aundh": (18.5580, 73.8075),
     "hadapsar": (18.5089, 73.9259),
+    "wagholi": (18.5808, 73.9787),
+    "kharadi": (18.5515, 73.9348),
+    "magarpatta": (18.5158, 73.9272),
 }
 
 
@@ -77,6 +80,12 @@ User Request:
 {acc_guidance}
 
 CRITICAL RULES:
+- GROUNDED PUNE METRO TOPOLOGY (MUST FOLLOW):
+  * Purple Line: PCMC <-> Shivajinagar <-> Civil Court (Interchange) <-> Swargate
+  * Aqua Line: Vanaz <-> Deccan <-> PMC <-> Civil Court (Interchange) <-> Pune Railway Station <-> Yerawada <-> Kalyani Nagar <-> Ramwadi
+  * Eastern Corridor (Wagholi / Kharadi / Viman Nagar): Ride Aqua Line to Ramwadi (eastern terminus), then PMPML bus (e.g. Nagar Road buses 158, 163, 207) to Wagholi. Never exit early at Pune Station when heading to Wagholi.
+  * Southern Corridor (Katraj): PMPML feeder from Katraj to Swargate, then Purple Line.
+  * Western IT Corridor (Hinjawadi / Baner / Balewadi / Wakad): Metro to Shivajinagar or Civil Court, then PMPML/shared cab corridor.
 - Tailor every step, title, fare (cost_inr), and duration (duration_minutes) specifically to {req.origin} -> {req.destination}.
 - Ensure route.estimated_cost_inr equals the sum of step.cost_inr, and route.estimated_duration_minutes equals the sum of step.duration_minutes.
 - Include realistic 'co2_saved_kg' (float) and 'rupees_saved_vs_cab' (int) relative to a solo cab for that distance.

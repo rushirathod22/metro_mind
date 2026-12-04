@@ -215,7 +215,13 @@ export default async (req) => {
     const language = body.language || "English";
     const prefs = body.preferences || {};
     const isAcc = Boolean(prefs.accessibility || prefs.minimize_walking);
-    const prompt = `Plan an urban multimodal commute in Pune, India between ${origin} and ${destination} in ${language}. Budget: ${body.budget ?? "Any"}, Preferences: ${JSON.stringify(prefs)}. Populate realistic per-step title, cost_inr, and duration_minutes matching the total estimated_cost_inr and estimated_duration_minutes. Return JSON with keys: journey_summary, routes (array of {route_name, steps:[{mode,title,instruction,cost_inr,duration_minutes,source_status:"unverified"}], estimated_cost_inr, estimated_duration_minutes, tradeoffs:[], reasoning_summary, confidence_note, coach_guidance, footpath_warnings:[], co2_saved_kg, rupees_saved_vs_cab}), last_mile_recommendation, disclaimer.`;
+    const prompt = `Plan an urban multimodal commute in Pune, India between ${origin} and ${destination} in ${language}. Budget: ${body.budget ?? "Any"}, Preferences: ${JSON.stringify(prefs)}.
+GROUNDED PUNE TOPOLOGY:
+- Purple Line: PCMC <-> Shivajinagar <-> Civil Court (Interchange) <-> Swargate
+- Aqua Line: Vanaz <-> Deccan <-> PMC <-> Civil Court (Interchange) <-> Pune Railway Station <-> Kalyani Nagar <-> Ramwadi
+- For Wagholi/Kharadi/Viman Nagar, ride Aqua Line all the way to Ramwadi (eastern terminus), then PMPML bus (Nagar Rd) to Wagholi.
+- For Katraj, PMPML feeder to Swargate, then Purple Line.
+Populate realistic per-step title, cost_inr, and duration_minutes matching the total estimated_cost_inr and estimated_duration_minutes. Return JSON with keys: journey_summary, routes (array of {route_name, steps:[{mode,title,instruction,cost_inr,duration_minutes,source_status:"unverified"}], estimated_cost_inr, estimated_duration_minutes, tradeoffs:[], reasoning_summary, confidence_note, coach_guidance, footpath_warnings:[], co2_saved_kg, rupees_saved_vs_cab}), last_mile_recommendation, disclaimer.`;
     try {
       const ai = await callGemini({ prompt, jsonMode: true });
       if (ai?.routes?.length) {

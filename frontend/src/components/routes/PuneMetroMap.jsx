@@ -52,6 +52,11 @@ const PINK_CORRIDOR = [
 const EXTRA_HUBS = [
   { name: "Katraj", coords: [18.4529, 73.8652] },
   { name: "Kothrud", coords: [18.5074, 73.8077] },
+  { name: "Wagholi", coords: [18.5808, 73.9787] },
+  { name: "Viman Nagar", coords: [18.5679, 73.9143] },
+  { name: "Kharadi", coords: [18.5515, 73.9348] },
+  { name: "Hadapsar", coords: [18.5089, 73.9259] },
+  { name: "Aundh", coords: [18.558, 73.8075] },
 ];
 
 const ALL_NODES = [...PURPLE_LINE, ...AQUA_LINE, ...PINK_CORRIDOR, ...EXTRA_HUBS];
@@ -97,10 +102,10 @@ export default function PuneMetroMap({ origin, destination }) {
     const start = findNodeCoords(origin, [18.4529, 73.8652]);
     const end = findNodeCoords(destination, [18.5913, 73.7389]);
 
-    const isKatraj = (origin || "").toLowerCase().includes("katraj");
-    const isHinjawadi = (destination || "").toLowerCase().includes("hinjawadi");
+    const origL = (origin || "").toLowerCase();
+    const destL = (destination || "").toLowerCase();
 
-    if (isKatraj && isHinjawadi) {
+    if (origL.includes("katraj") && destL.includes("hinjawadi")) {
       return [
         { name: "Katraj (PMPML Feeder)", coords: start },
         { name: "Swargate Metro", coords: [18.5018, 73.8636] },
@@ -110,6 +115,18 @@ export default function PuneMetroMap({ origin, destination }) {
         { name: "Balewadi Stadium", coords: [18.5742, 73.7796] },
         { name: "Wakad Chowk", coords: [18.5987, 73.7615] },
         { name: "Hinjawadi Phase 1", coords: end },
+      ];
+    }
+
+    if (origL.includes("vanaz") && (destL.includes("wagholi") || destL.includes("kharadi") || destL.includes("viman"))) {
+      return [
+        { name: "Vanaz (Aqua Line)", coords: [18.5105, 73.8077] },
+        { name: "Deccan Gymkhana", coords: [18.5166, 73.8442] },
+        { name: "Civil Court Interchange", coords: [18.5236, 73.8548] },
+        { name: "Pune Railway Station", coords: [18.5289, 73.8744] },
+        { name: "Kalyani Nagar", coords: [18.5535, 73.9022] },
+        { name: "Ramwadi (Aqua Terminus)", coords: [18.5571, 73.9128] },
+        { name: destination || "Wagholi", coords: end },
       ];
     }
 
