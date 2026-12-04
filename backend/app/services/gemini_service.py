@@ -74,7 +74,7 @@ class GeminiService:
     def __init__(self) -> None:
         settings = get_settings()
         self._api_key = settings.gemini_api_key.strip()
-        self._model = settings.gemini_model.strip() or "gemini-2.5-flash"
+        self._model = settings.gemini_model.strip() or "gemini-3.5-flash-lite"
         self._client: Optional[genai.Client] = None
         if self._api_key and self._api_key != "your_gemini_api_key_here":
             self._client = genai.Client(api_key=self._api_key)

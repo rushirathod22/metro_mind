@@ -100,7 +100,7 @@ export default function TopNav({
                 geminiActive ? "bg-[#38D996] animate-pulse" : "bg-[#FFBF69]"
               }`}
             />
-            {geminiActive ? "Gemini 2.5 Flash Active" : "Demo Mode (No API Key)"}
+            {geminiActive ? "Gemini 3.5 Flash Active" : "Demo Mode (No API Key)"}
           </span>
         </nav>
 
