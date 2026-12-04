@@ -13,6 +13,7 @@ import {
   TrainFront,
   TrendingDown,
 } from "lucide-react";
+import PuneMetroMap from "./PuneMetroMap";
 
 function modeIcon(mode = "") {
   const m = mode.toLowerCase();
@@ -250,6 +251,9 @@ export default function RouteVisualization({
           })}
         </div>
       </div>
+
+      {/* Interactive Pune Metro Network Map & Live Tracking */}
+      <PuneMetroMap origin={origin} destination={destination} />
 
       {/* Route Card + Beat-the-Rush Nudge Side-by-Side (No Empty Grid Void!) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
