@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Sparkles, TrainFront } from "lucide-react";
+import { ArrowRight, Moon, Move3d, Sparkles, Sun, TrainFront } from "lucide-react";
 
 const MetroScene3D = lazy(() => import("./MetroScene3D"));
 
@@ -20,9 +20,15 @@ class WebGLErrorBoundary extends Component {
   }
 }
 
-function StaticHeroFallback() {
+function StaticHeroFallback({ isDay }) {
   return (
-    <div className="w-full h-full bg-gradient-to-b from-[#1A2456] via-[#252B63] to-[#0B1020] relative overflow-hidden">
+    <div
+      className={`w-full h-full relative overflow-hidden ${
+        isDay
+          ? "bg-gradient-to-b from-[#38BDF8] via-[#BAE6FD] to-[#0B1020]"
+          : "bg-gradient-to-b from-[#1A2456] via-[#252B63] to-[#0B1020]"
+      }`}
+    >
       <div className="absolute inset-x-0 bottom-24 h-1 bg-gradient-to-r from-transparent via-[#E83E8C] to-transparent opacity-80" />
     </div>
   );
@@ -31,6 +37,9 @@ function StaticHeroFallback() {
 export default function HeroSection({ onPlanClick, onExploreClick }) {
   const [webglSupported, setWebglSupported] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [sceneMode, setSceneMode] = useState("day");
+
+  const isDay = sceneMode === "day";
 
   useEffect(() => {
     try {
@@ -49,44 +58,82 @@ export default function HeroSection({ onPlanClick, onExploreClick }) {
       id="hero"
       className="relative min-h-[560px] md:min-h-[640px] pt-24 pb-24 md:pb-32 overflow-hidden bg-[#0B1020]"
     >
-      {/* 3D Background Canvas */}
+      {/* Interactive Cursor-Moveable 3D Background Canvas */}
       <div className="absolute inset-0 z-0">
         {webglSupported ? (
-          <WebGLErrorBoundary fallback={<StaticHeroFallback />}>
-            <Suspense fallback={<StaticHeroFallback />}>
-              <MetroScene3D reducedMotion={reducedMotion} />
+          <WebGLErrorBoundary fallback={<StaticHeroFallback isDay={isDay} />}>
+            <Suspense fallback={<StaticHeroFallback isDay={isDay} />}>
+              <MetroScene3D reducedMotion={reducedMotion} mode={sceneMode} />
             </Suspense>
           </WebGLErrorBoundary>
         ) : (
-          <StaticHeroFallback />
+          <StaticHeroFallback isDay={isDay} />
         )}
-        {/* Clean subtle left-edge vignette + smooth bottom fade into #0B1020 */}
-        <div className="absolute inset-y-0 left-0 w-full md:w-1/2 bg-gradient-to-r from-[#0B1020]/75 via-[#0B1020]/30 to-transparent pointer-events-none" />
+
+        {/* Adaptive readability wash + smooth bottom fade into #0B1020 */}
+        <div
+          className={`absolute inset-y-0 left-0 w-full md:w-1/2 pointer-events-none transition-colors duration-500 ${
+            isDay
+              ? "bg-gradient-to-r from-[#E0F2FE]/80 via-[#E0F2FE]/35 to-transparent"
+              : "bg-gradient-to-r from-[#0B1020]/75 via-[#0B1020]/30 to-transparent"
+          }`}
+        />
         <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0B1020] via-[#0B1020]/60 to-transparent pointer-events-none" />
       </div>
 
-      {/* Hero Foreground Copy with soft dark backdrop so text never clashes with the 3D train */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 md:pt-10">
+      {/* Top-Right 3D Day / Night Toggle & Cursor Hint */}
+      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-end items-center gap-2">
+        <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B1020]/65 backdrop-blur-md border border-white/15 text-[11px] text-[#F8FAFC]">
+          <Move3d className="h-3.5 w-3.5 text-[#FF65B4]" />
+          Move cursor to tilt 3D view
+        </span>
+        <button
+          type="button"
+          onClick={() => setSceneMode(isDay ? "night" : "day")}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0B1020]/75 hover:bg-[#0B1020] backdrop-blur-md border border-[#E83E8C]/40 text-xs font-semibold text-[#F8FAFC] transition shadow-lg"
+        >
+          {isDay ? (
+            <>
+              <Moon className="h-3.5 w-3.5 text-[#B99AFF]" />
+              Night Mode
+            </>
+          ) : (
+            <>
+              <Sun className="h-3.5 w-3.5 text-[#FFBF69]" />
+              Day Mode
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Hero Foreground Copy */}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 md:pt-8 pointer-events-none">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55 }}
-          className="max-w-xl space-y-5 pt-2"
+          className="max-w-xl space-y-5 pt-2 pointer-events-auto"
         >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E83E8C]/20 backdrop-blur-md border border-[#E83E8C]/40 text-[#FF65B4] text-xs font-semibold tracking-widest uppercase">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E83E8C] text-white text-xs font-semibold tracking-widest uppercase shadow-md shadow-[#E83E8C]/30">
             <Sparkles className="h-3.5 w-3.5" />
             URBAN MOBILITY INTELLIGENCE
           </div>
 
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-5xl font-bold tracking-tight text-[#F8FAFC] leading-[1.08] drop-shadow-sm">
+          <h1
+            className={`font-display text-4xl sm:text-5xl font-bold tracking-tight leading-[1.08] transition-colors duration-300 ${
+              isDay ? "text-[#0B1020]" : "text-[#F8FAFC]"
+            }`}
+          >
             Pune&apos;s{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF65B4] via-[#E83E8C] to-[#B99AFF]">
-              Smartest Way
-            </span>{" "}
+            <span className="text-[#E83E8C]">Smartest Way</span>{" "}
             Across Town.
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-200/95 max-w-lg leading-relaxed">
+          <p
+            className={`text-sm sm:text-base font-medium max-w-lg leading-relaxed transition-colors duration-300 ${
+              isDay ? "text-[#1E293B]" : "text-slate-200/90"
+            }`}
+          >
             Combine PMPML buses, Pune Metro, and verified last-mile pools—with live
             Marathi/Hindi sign scanning, lift-aware routing, and voice guidance.
           </p>
@@ -104,9 +151,13 @@ export default function HeroSection({ onPlanClick, onExploreClick }) {
             <button
               type="button"
               onClick={onExploreClick}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-[#151C30]/80 backdrop-blur-md hover:bg-[#1D2640] text-[#F8FAFC] border border-white/15 font-semibold text-sm transition focus:outline-none focus:ring-2 focus:ring-[#B99AFF]/50"
+              className={`inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl backdrop-blur-md font-semibold text-sm transition focus:outline-none focus:ring-2 focus:ring-[#B99AFF]/50 ${
+                isDay
+                  ? "bg-white/85 hover:bg-white text-[#0B1020] border border-slate-900/15 shadow-md"
+                  : "bg-[#151C30]/80 hover:bg-[#1D2640] text-[#F8FAFC] border border-white/15"
+              }`}
             >
-              <TrainFront className="h-4 w-4 text-[#FF65B4]" />
+              <TrainFront className="h-4 w-4 text-[#E83E8C]" />
               Explore MetroMind
             </button>
           </div>
