@@ -1,0 +1,44 @@
+[
+  {
+    "source_id": "src_mahametro_official",
+    "source_name": "MAHA Metro Pune Metro Rail Network",
+    "source_url": "https://www.punemetrorail.org/",
+    "publisher": "Maharashtra Metro Rail Corporation Limited (MAHA-METRO)",
+    "source_type": "OFFICIAL_SOURCE",
+    "license": "Public Transit Information",
+    "fetched_at": "2026-12-04T00:00:00+05:30",
+    "published_at": "2026-11-01",
+    "dataset_version": "2026.11",
+    "coverage_description": "Purple Line (PCMC - Swargate) and Aqua Line (Vanaz - Ramwadi) operational stations; Line 3 (Hinjawadi - Shivajinagar) marked UNDER_CONSTRUCTION.",
+    "validation_status": "VALIDATED",
+    "freshness_status": "CURRENT"
+  },
+  {
+    "source_id": "src_pmpml_gtfs",
+    "source_name": "PMPML Bus GTFS Feed",
+    "source_url": "https://pmpml.org/",
+    "publisher": "Pune Mahanagar Parivahan Mahamandal Ltd (PMPML)",
+    "source_type": "OFFICIAL_SOURCE",
+    "license": "Not available / Not imported",
+    "fetched_at": null,
+    "published_at": null,
+    "dataset_version": "NONE",
+    "coverage_description": "No validated official PMPML GTFS routes.txt / trips.txt / stop_times.txt schedule feed is imported in this environment. Bus route numbers and bus schedules are UNAVAILABLE.",
+    "validation_status": "UNAVAILABLE",
+    "freshness_status": "UNAVAILABLE"
+  },
+  {
+    "source_id": "src_osm_walking",
+    "source_name": "Geographic Coordinate & Walking Distance Estimator",
+    "source_url": "https://www.openstreetmap.org/",
+    "publisher": "OpenStreetMap Contributors",
+    "source_type": "ESTIMATED",
+    "license": "ODbL",
+    "fetched_at": "2026-12-04T00:00:00+05:30",
+    "published_at": "2026-12-04",
+    "dataset_version": "2026.12",
+    "coverage_description": "Station and landmark coordinates for straight-line/pedestrian access estimation (~1.3x detour factor at 4.5 km/h).",
+    "validation_status": "VALIDATED",
+    "freshness_status": "CURRENT"
+  }
+]

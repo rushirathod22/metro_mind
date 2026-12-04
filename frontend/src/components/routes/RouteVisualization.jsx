@@ -31,9 +31,9 @@ function defaultLegMeta(step, idx = 0) {
       ? "PMPML Feeder"
       : m.includes("metro") || idx === 1
       ? "Pune Metro"
-      : "Last-Mile Connection");
-  const fare = step.cost_inr != null ? `₹${step.cost_inr}` : "Est. fare";
-  const mins = step.duration_minutes != null ? `${step.duration_minutes} min` : "Est. time";
+      : "Walking Connection");
+  const fare = step.cost_inr != null ? (step.cost_inr === 0 ? "Free (Walk)" : `₹${step.cost_inr}`) : "Fare unavailable";
+  const mins = step.duration_minutes != null ? `~${step.duration_minutes} min` : "Schedule unavailable";
   return { title, fare, mins };
 }
 
@@ -55,11 +55,10 @@ export default function RouteVisualization({
   if (!activeRoute) return null;
 
   const steps = activeRoute.steps || [];
-  const summedCost = steps.reduce((acc, s) => acc + (Number(s.cost_inr) || 0), 0);
-  const summedMins = steps.reduce((acc, s) => acc + (Number(s.duration_minutes) || 0), 0);
-  const totalCost = activeRoute.estimated_cost_inr ?? (summedCost || 85);
-  const totalMins = activeRoute.estimated_duration_minutes ?? (summedMins || 52);
-  const soloCabCost = totalCost + (activeRoute.rupees_saved_vs_cab ?? 140);
+  const totalCost = activeRoute.estimated_cost_inr;
+  const totalMins = activeRoute.estimated_duration_minutes;
+  const verificationStatus = journeyResult.verification_status || "PARTIALLY_VERIFIED";
+  const warnings = journeyResult.warnings || [];
 
   return (
     <motion.section
@@ -85,13 +84,20 @@ export default function RouteVisualization({
             </h3>
             <span
               className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                journeyResult.ai_powered
-                  ? "bg-[#E83E8C]/15 text-[#FF65B4] border-[#E83E8C]/35"
-                  : "bg-[#FFBF69]/15 text-[#FFBF69] border-[#FFBF69]/35"
+                verificationStatus === "VERIFIED"
+                  ? "bg-[#38D996]/15 text-[#38D996] border-[#38D996]/35"
+                  : verificationStatus === "PARTIALLY_VERIFIED"
+                  ? "bg-[#FFBF69]/15 text-[#FFBF69] border-[#FFBF69]/35"
+                  : "bg-rose-500/15 text-rose-300 border-rose-500/35"
               }`}
             >
-              {journeyResult.ai_powered ? "LIVE GEMINI AI" : "DEMO FALLBACK (NO API KEY)"}
+              {verificationStatus.replace("_", " ")}
             </span>
+            {journeyResult.ai_powered && (
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-[#E83E8C]/15 text-[#FF65B4] border-[#E83E8C]/35">
+                GEMINI EXPLAINED
+              </span>
+            )}
           </div>
 
           <button
@@ -105,12 +111,11 @@ export default function RouteVisualization({
         </div>
 
         <p className="text-sm text-[#F8FAFC]">{journeyResult.journey_summary}</p>
-        {!journeyResult.ai_powered && (
-          <div className="p-3 rounded-xl bg-[#FFBF69]/10 border border-[#FFBF69]/30 text-xs text-[#FFBF69]">
-            Gemini API key is not configured — showing distance-based demo fallback. Add{" "}
-            <code className="px-1 py-0.5 rounded bg-[#0B1020]">GEMINI_API_KEY</code> in{" "}
-            <code className="px-1 py-0.5 rounded bg-[#0B1020]">metromind/backend/.env</code> (local)
-            or Netlify Environment Variables for live Gemini AI.
+        {warnings.length > 0 && (
+          <div className="p-3 rounded-xl bg-[#FFBF69]/10 border border-[#FFBF69]/30 text-xs text-[#FFBF69] space-y-1">
+            {warnings.map((w, wi) => (
+              <div key={wi}>• {w}</div>
+            ))}
           </div>
         )}
         {journeyResult.last_mile_recommendation && (
@@ -125,11 +130,11 @@ export default function RouteVisualization({
             <Leaf className="h-5 w-5 text-[#38D996] shrink-0" />
             <div className="text-xs">
               <div className="font-semibold text-[#38D996]">
-                Saves ₹{activeRoute.rupees_saved_vs_cab ?? 140} vs. ₹{soloCabCost} solo cab • Cuts{" "}
-                {activeRoute.co2_saved_kg ?? 2.4} kg CO₂
+                {totalCost != null ? `Verified Cost: ₹${totalCost}` : "Fare unavailable (official fare feed not loaded)"} • Cuts ~
+                {activeRoute.co2_saved_kg ?? 2.4} kg CO₂ (est.)
               </div>
               <div className="text-[#9CA3B8]">
-                Multimodal total ₹{totalCost} (Bus + Metro + Shared Pod)
+                Source: {journeyResult.data_source || "MAHA Metro Official + OpenStreetMap"}
               </div>
             </div>
           </div>
@@ -173,8 +178,9 @@ export default function RouteVisualization({
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#38D996]/15 border border-[#38D996]/30 text-[#38D996] font-semibold">
             <IndianRupee className="h-3.5 w-3.5" />
             <span>
-              ₹{totalCost} Total • ~{totalMins} min
-              {budget ? ` • Under ₹${budget} Budget` : ""}
+              {totalCost != null ? `₹${totalCost}` : "Fare unavailable"} •{" "}
+              {totalMins != null ? `~${totalMins} min` : "Schedule unavailable"}
+              {budget && totalCost != null && totalCost <= Number(budget) ? ` • Under ₹${budget} Budget` : ""}
             </span>
           </div>
         </div>

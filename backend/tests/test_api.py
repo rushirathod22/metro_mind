@@ -250,3 +250,65 @@ def test_commuter_karma_and_ride_pool_safety_filters():
     matches = women_pool.json()["matches"]
     assert len(matches) >= 1
     assert all(m["women_only"] and m["verified_org"] for m in matches)
+
+
+def test_prd_verified_metro_vanaz_to_ramwadi():
+    with patch("app.services.journey_service.GeminiService.is_configured", False):
+        resp = client.post(
+            "/api/v1/journey/plan",
+            json={"origin": "Vanaz", "destination": "Ramwadi", "language": "English"},
+        )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["verification_status"] == "VERIFIED"
+    assert data["routes"][0]["steps"][0]["source_status"] == "verified"
+
+
+def test_prd_viman_nagar_to_wagholi_no_fabricated_bus():
+    with patch("app.services.journey_service.GeminiService.is_configured", False):
+        resp = client.post(
+            "/api/v1/journey/plan",
+            json={"origin": "Viman Nagar", "destination": "Wagholi", "language": "English"},
+        )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["verification_status"] == "UNVERIFIED"
+    assert data["routes"][0]["estimated_cost_inr"] is None
+    assert any("PMPML" in w for w in data["warnings"])
+
+    with patch("app.services.journey_service.GeminiService.is_configured", False):
+        partial = client.post(
+            "/api/v1/journey/plan",
+            json={"origin": "Vanaz", "destination": "Wagholi", "language": "English"},
+        )
+    assert partial.status_code == 200
+    assert partial.json()["verification_status"] == "PARTIALLY_VERIFIED"
+
+
+def test_prd_under_construction_station_not_used_as_operational():
+    with patch("app.services.journey_service.GeminiService.is_configured", False):
+        resp = client.post(
+            "/api/v1/journey/plan",
+            json={
+                "origin": "Vanaz",
+                "destination": "Hinjawadi Phase 1 Metro (Proposed)",
+                "language": "English",
+            },
+        )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert any("UNDER_CONSTRUCTION" in w for w in data["warnings"])
+
+
+def test_prd_stations_sources_and_coverage_endpoints():
+    st = client.get("/api/v1/stations")
+    assert st.status_code == 200
+    assert st.json()["operational_count"] == 30
+
+    src = client.get("/api/v1/data/sources")
+    assert src.status_code == 200
+    assert len(src.json()["sources"]) >= 3
+
+    cov = client.get("/api/v1/data/coverage")
+    assert cov.status_code == 200
+    assert cov.json()["modes"]["pmpml_bus"]["status"] == "UNAVAILABLE"

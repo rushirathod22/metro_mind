@@ -212,7 +212,7 @@ export default function PuneMetroMap({ origin, destination }) {
           fillColor: "#E83E8C",
           fillOpacity: 1,
         })
-          .bindTooltip(`${s.name} (Pink Line / Line 3)`)
+          .bindTooltip(`${s.name} (Line 3 — Under Construction)`)
           .addTo(map);
       });
     }

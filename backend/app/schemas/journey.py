@@ -59,10 +59,13 @@ class JourneyPlanResponse(BaseModel):
     journey_summary: str
     routes: List[RouteOption] = Field(..., min_length=1)
     last_mile_recommendation: str = ""
-    disclaimer: str = "AI-assisted demo guidance. Verify live schedules, fares, and station accessibility before travel."
-    data_source: str = "AI-assisted demo"
+    disclaimer: str = "Verify live transit schedules and fares before travel."
+    data_source: str = "MAHA Metro Official + OpenStreetMap"
     language: SupportedLanguage = "English"
     ai_powered: bool = True
+    verification_status: Literal["VERIFIED", "PARTIALLY_VERIFIED", "UNVERIFIED"] = "PARTIALLY_VERIFIED"
+    data_status: str = "PMPML_SCHEDULE_DATA_UNAVAILABLE"
+    warnings: List[str] = Field(default_factory=list)
 
 
 class JourneyContext(BaseModel):
