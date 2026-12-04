@@ -21,6 +21,11 @@ def match_ride_pool(req: RidePoolRequest) -> RidePoolResponse:
 
     matches: List[RidePoolMatch] = []
     for c in commuters:
+        if req.women_only and not c.get("women_only", False):
+            continue
+        if req.verified_org_only and not c.get("verified_org"):
+            continue
+
         c_dest = c["destination_area"].lower()
         c_station = c["origin_station"].lower()
 
@@ -58,6 +63,9 @@ def match_ride_pool(req: RidePoolRequest) -> RidePoolResponse:
                 estimated_solo_cost_inr=solo_fare,
                 estimated_savings_inr=savings,
                 match_reason=f"Similar destination ({c['destination_area']}) & compatible window ({c['departure_window']}).",
+                women_only=bool(c.get("women_only", False)),
+                verified_org=c.get("verified_org"),
+                pickup_gate=c.get("pickup_gate", "Gate 2 (Covered Pickup Bay)"),
                 source="simulated",
             )
         )

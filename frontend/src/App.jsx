@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Send, Sparkles } from "lucide-react";
+import { Camera, Mic, MicOff, Send, Sparkles, Volume2 } from "lucide-react";
 import TopNav from "./components/navigation/TopNav";
 import HeroSection from "./components/hero/HeroSection";
 import FloatingJourneySearch from "./components/journey/FloatingJourneySearch";
 import RouteVisualization from "./components/routes/RouteVisualization";
 import MobilityToolkit from "./components/features/MobilityToolkit";
-import { askAssistant, planJourney } from "./services/api";
+import { analyzeTransitImage, askAssistant, planJourney } from "./services/api";
 
 export default function App() {
   const [city, setCity] = useState("Pune");
@@ -31,10 +31,40 @@ export default function App() {
   const [journeyError, setJourneyError] = useState("");
   const [journeyResult, setJourneyResult] = useState(null);
 
-  // Multilingual Companion Q&A
+  // Multilingual Voice + Camera Companion
   const [chatInput, setChatInput] = useState("");
+  const [chatImage, setChatImage] = useState(null);
   const [chatReply, setChatReply] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
+  const [listening, setListening] = useState(false);
+
+  const handleVoiceInput = () => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setChatReply("Voice recognition is not supported in this browser. Type your question below.");
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = language === "Marathi" ? "mr-IN" : language === "Hindi" ? "hi-IN" : "en-IN";
+    rec.interimResults = false;
+    setListening(true);
+    rec.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || "";
+      setChatInput(transcript);
+      setListening(false);
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    rec.start();
+  };
+
+  const handleSpeakReply = () => {
+    if (!chatReply || !window.speechSynthesis) return;
+    const utter = new SpeechSynthesisUtterance(chatReply);
+    utter.lang = language === "Marathi" ? "mr-IN" : language === "Hindi" ? "hi-IN" : "en-IN";
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+  };
 
   const handlePlanJourney = async () => {
     if (!journeyForm.origin.trim()) {
@@ -68,15 +98,24 @@ export default function App() {
 
   const handleAsk = async (e) => {
     e.preventDefault();
-    if (!chatInput.trim()) return;
+    if (!chatInput.trim() && !chatImage) return;
     setChatLoading(true);
     try {
-      const res = await askAssistant({
-        message: chatInput,
-        language,
-        context: journeyResult ? journeyResult.journey_summary : undefined,
-      });
-      setChatReply(res.reply);
+      if (chatImage) {
+        const res = await analyzeTransitImage({
+          file: chatImage,
+          question: chatInput || "Which side or gate should I take?",
+          language,
+        });
+        setChatReply(`${res.summary}\n${res.travel_guidance}`);
+      } else {
+        const res = await askAssistant({
+          message: chatInput,
+          language,
+          context: journeyResult ? journeyResult.journey_summary : undefined,
+        });
+        setChatReply(res.reply);
+      }
     } catch (err) {
       setChatReply(err.message);
     } finally {
@@ -154,11 +193,39 @@ export default function App() {
             </div>
 
             <form onSubmit={handleAsk} className="flex flex-col sm:flex-row gap-3">
+              <button
+                type="button"
+                onClick={handleVoiceInput}
+                title="Speak in English, Hindi, or Marathi"
+                className={`inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl border text-xs font-semibold transition ${
+                  listening
+                    ? "bg-[#E83E8C] border-[#FF65B4] text-white animate-pulse"
+                    : "bg-[#0B1020]/90 border-white/10 text-[#FF65B4] hover:border-[#E83E8C]/50"
+                }`}
+              >
+                {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                {listening ? "Listening..." : "Voice"}
+              </button>
+
+              <label
+                title="Attach platform/sign photo"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl bg-[#0B1020]/90 border border-white/10 text-xs font-semibold text-[#B99AFF] hover:border-[#B99AFF]/50 cursor-pointer"
+              >
+                <Camera className="h-4 w-4" />
+                <span>{chatImage ? "Photo Ready" : "Camera"}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => setChatImage(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+              </label>
+
               <input
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder={`Ask MetroMind anything about ${city} transit in ${language}...`}
+                placeholder={`Ask in ${language} (e.g., "Nearest covered pickup gate?")...`}
                 className="flex-1 px-4 py-3 rounded-2xl bg-[#0B1020]/90 border border-white/10 text-sm text-[#F8FAFC] placeholder-[#9CA3B8]/60 focus:outline-none focus:border-[#E83E8C]"
               />
               <button
@@ -172,8 +239,16 @@ export default function App() {
             </form>
 
             {chatReply && (
-              <div className="p-4 rounded-2xl bg-[#0B1020]/80 border border-[#E83E8C]/25 text-sm text-[#F8FAFC] whitespace-pre-wrap">
-                {chatReply}
+              <div className="p-4 rounded-2xl bg-[#0B1020]/80 border border-[#E83E8C]/25 text-sm text-[#F8FAFC] whitespace-pre-wrap space-y-2">
+                <div>{chatReply}</div>
+                <button
+                  type="button"
+                  onClick={handleSpeakReply}
+                  className="inline-flex items-center gap-1.5 text-xs text-[#FF65B4] hover:underline"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  Read aloud ({language})
+                </button>
               </div>
             )}
           </div>

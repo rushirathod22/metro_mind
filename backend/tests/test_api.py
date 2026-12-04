@@ -226,3 +226,27 @@ def test_assistant_chat_fallback():
         )
     assert resp.status_code == 200
     assert resp.json()["language"] == "Hindi"
+
+
+def test_commuter_karma_and_ride_pool_safety_filters():
+    karma = client.post(
+        "/api/v1/crowd/report",
+        json={"station": "Civil Court Interchange", "report_type": "platform_crowded"},
+    )
+    assert karma.status_code == 200
+    assert karma.json()["points_earned"] == 15
+
+    women_pool = client.post(
+        "/api/v1/ride-pool/match",
+        json={
+            "destination": "Hinjawadi Phase 1",
+            "departure_time": "18:00",
+            "station": "Civil Court Interchange",
+            "women_only": True,
+            "verified_org_only": True,
+        },
+    )
+    assert women_pool.status_code == 200
+    matches = women_pool.json()["matches"]
+    assert len(matches) >= 1
+    assert all(m["women_only"] and m["verified_org"] for m in matches)

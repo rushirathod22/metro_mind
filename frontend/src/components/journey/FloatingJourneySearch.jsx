@@ -93,21 +93,32 @@ export default function FloatingJourneySearch({
               Smart Journey Planner
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() =>
-              onChange({
-                ...form,
-                origin: "Katraj, Pune",
-                destination: "Hinjawadi Phase 1, Pune",
-                budget: 100,
-              })
-            }
-            className="text-xs px-3 py-1.5 rounded-xl bg-[#E83E8C]/15 text-[#FF65B4] border border-[#E83E8C]/30 hover:bg-[#E83E8C]/25 transition inline-flex items-center gap-1.5"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Demo: Katraj → Hinjawadi
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...form,
+                  origin: "Katraj, Pune",
+                  destination: "Hinjawadi Phase 1, Pune",
+                  budget: 100,
+                  preset: "accessibility",
+                  preferences: {
+                    ...form.preferences,
+                    preferred_mode: "any",
+                    walking_preference: "low",
+                    minimize_walking: true,
+                    prefer_fewer_transfers: true,
+                    accessibility: true,
+                  },
+                })
+              }
+              className="text-xs px-3 py-1.5 rounded-xl bg-[#E83E8C]/15 text-[#FF65B4] border border-[#E83E8C]/30 hover:bg-[#E83E8C]/25 transition inline-flex items-center gap-1.5"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Priya&apos;s Demo: Katraj → Hinjawadi (₹100 + Accessible)
+            </button>
+          </div>
         </div>
 
         {/* Origin, Swap, Destination, Budget */}

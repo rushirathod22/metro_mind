@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertTriangle,
+  Award,
   Camera,
   CarFront,
   ChevronRight,
@@ -9,7 +10,9 @@ import {
   IndianRupee,
   Loader2,
   MapPin,
+  Share2,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Upload,
   Users,
@@ -20,6 +23,7 @@ import {
   fetchCrowdInsights,
   fetchDisruptionScenarios,
   matchRidePool,
+  reportCrowdKarma,
   simulateDisruption,
 } from "../../services/api";
 
@@ -46,17 +50,21 @@ export default function MobilityToolkit({
   const [lensError, setLensError] = useState("");
   const [lensResult, setLensResult] = useState(null);
 
-  // Crowd state
+  // Crowd + Commuter Karma state
   const [crowdStation, setCrowdStation] = useState("");
   const [crowdTime, setCrowdTime] = useState("");
   const [crowdData, setCrowdData] = useState({ stations: [], time_slots: [], insights: [] });
   const [crowdLoading, setCrowdLoading] = useState(false);
   const [crowdError, setCrowdError] = useState("");
+  const [greenPoints, setGreenPoints] = useState(30);
+  const [karmaToast, setKarmaToast] = useState("");
 
   // Ride Pool state
   const [poolDest, setPoolDest] = useState("Hinjawadi Phase 1");
   const [poolStation, setPoolStation] = useState("Civil Court Interchange");
   const [poolTime, setPoolTime] = useState("18:00");
+  const [womenOnly, setWomenOnly] = useState(false);
+  const [verifiedOrgOnly, setVerifiedOrgOnly] = useState(false);
   const [poolLoading, setPoolLoading] = useState(false);
   const [poolError, setPoolError] = useState("");
   const [poolResult, setPoolResult] = useState(null);
@@ -93,10 +101,10 @@ export default function MobilityToolkit({
     loadCrowd("", "");
   }, []);
 
-  const handleDisrupt = async () => {
+  const handleDisrupt = async (overrideDisruption = null) => {
     setDisruptionLoading(true);
     setDisruptionError("");
-    const chosen = scenarios.find((s) => s.scenario_id === selectedScenarioId) || {
+    const chosen = overrideDisruption || scenarios.find((s) => s.scenario_id === selectedScenarioId) || {
       type: "interchange_unavailable",
       station: "Civil Court Interchange",
       description: "Simulated interchange disruption",
@@ -113,10 +121,10 @@ export default function MobilityToolkit({
           preferences: journeyForm.preferences,
         },
         disruption: {
-          scenario_id: chosen.scenario_id,
-          type: chosen.type,
-          station: chosen.station,
-          description: chosen.description,
+          scenario_id: chosen.scenario_id || null,
+          type: chosen.type || chosen.disruption_type || "lift_outage",
+          station: chosen.station || "Civil Court Interchange",
+          description: chosen.description || "Disruption detected via Transit Lens",
           status: "simulated",
         },
       });
@@ -166,6 +174,28 @@ export default function MobilityToolkit({
     }
   };
 
+  const handleAutoRerouteFromLens = async (signal) => {
+    setActiveFeature("disruption");
+    await handleDisrupt({
+      type: signal.disruption_type || "lift_outage",
+      station: signal.station || "Civil Court Interchange",
+      description: signal.description || "Lift/gate outage detected by Transit Lens",
+      status: "simulated",
+    });
+  };
+
+  const handleKarmaReport = async (reportType) => {
+    const station = crowdStation || "Civil Court Interchange";
+    try {
+      const res = await reportCrowdKarma({ station, report_type: reportType });
+      setGreenPoints((p) => p + (res.points_earned || 15));
+      setKarmaToast(res.message);
+      loadCrowd(crowdStation, crowdTime);
+    } catch (err) {
+      setKarmaToast(err.message);
+    }
+  };
+
   const handlePoolMatch = async (e) => {
     e.preventDefault();
     if (!poolDest.trim()) {
@@ -179,6 +209,8 @@ export default function MobilityToolkit({
         destination: poolDest.trim(),
         departure_time: poolTime,
         station: poolStation.trim(),
+        women_only: womenOnly,
+        verified_org_only: verifiedOrgOnly,
       });
       setPoolResult(data);
     } catch (err) {
@@ -192,7 +224,7 @@ export default function MobilityToolkit({
     {
       id: "disruption",
       title: "AI Disruption Agent",
-      desc: "Adapt your journey when unexpected disruptions occur.",
+      desc: "Adapt your journey when unexpected disruptions or lift outages occur.",
       badge: "SIMULATED + AI",
       icon: ShieldAlert,
       accent: "from-[#E83E8C]/25 to-[#B81768]/10",
@@ -200,7 +232,7 @@ export default function MobilityToolkit({
         <div className="mt-3 p-3 rounded-2xl bg-[#0B1020]/70 border border-[#E83E8C]/25 flex items-center justify-between text-xs">
           <span className="text-[#FFBF69] inline-flex items-center gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5" />
-            Interchange alert simulation
+            Interchange &amp; lift outage rerouting
           </span>
           <span className="text-[#FF65B4] font-medium">Compare routes →</span>
         </div>
@@ -209,22 +241,22 @@ export default function MobilityToolkit({
     {
       id: "lens",
       title: "Transit Lens",
-      desc: "Understand station signs and transit information instantly.",
-      badge: "GEMINI VISION",
+      desc: "Scan station signs & notices; auto-reroute if an outage is detected.",
+      badge: "MULTIMODAL VISION",
       icon: Camera,
       accent: "from-[#B99AFF]/20 to-[#E83E8C]/10",
       preview: (
         <div className="mt-3 relative h-12 rounded-2xl bg-[#0B1020]/70 border border-white/10 overflow-hidden flex items-center px-3 text-xs text-[#9CA3B8]">
           <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#FF65B4] to-transparent animate-scan" />
-          <span>Upload sign or bus board for {language} explanation</span>
+          <span>Upload Marathi/Hindi/English sign → translate &amp; reroute</span>
         </div>
       ),
     },
     {
       id: "crowd",
-      title: "Crowd Insights",
-      desc: "Explore estimated crowd levels and travel patterns.",
-      badge: "SIMULATED",
+      title: "Crowd Insights & Karma",
+      desc: "Proactive Beat-the-Rush nudges & crowdsourced Green Points.",
+      badge: `${greenPoints} GREEN PTS`,
       icon: Users,
       accent: "from-[#E83E8C]/15 to-[#151C30]/60",
       preview: (
@@ -242,15 +274,15 @@ export default function MobilityToolkit({
     },
     {
       id: "ridepool",
-      title: "Smart Ride Pooling",
-      desc: "Discover potential shared last-mile travel opportunities.",
-      badge: "SIMULATED",
+      title: "Safe Last-Mile Ride Pods",
+      desc: "Women-only & verified IT-park pods with WhatsApp trip sharing.",
+      badge: "VERIFIED PODS",
       icon: CarFront,
       accent: "from-[#B99AFF]/15 to-[#B81768]/10",
       preview: (
         <div className="mt-3 p-3 rounded-2xl bg-[#0B1020]/70 border border-white/10 flex items-center justify-between text-xs text-[#9CA3B8]">
-          <span>Civil Court ↔ Hinjawadi Ph-1</span>
-          <span className="text-[#38D996] font-semibold">Est. shared savings</span>
+          <span>Civil Court ↔ Hinjawadi IT Park</span>
+          <span className="text-[#38D996] font-semibold">Safe pod matching</span>
         </div>
       ),
     },
@@ -270,7 +302,7 @@ export default function MobilityToolkit({
         </p>
       </div>
 
-      {/* 4 Feature Cards (2-col on desktop/tablet, 1-col on mobile) */}
+      {/* 4 Feature Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {cards.map((c, idx) => {
           const Icon = c.icon;
@@ -355,7 +387,7 @@ export default function MobilityToolkit({
                   </select>
                   <button
                     type="button"
-                    onClick={handleDisrupt}
+                    onClick={() => handleDisrupt(null)}
                     disabled={disruptionLoading}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#E83E8C] to-[#B81768] text-white font-semibold text-sm disabled:opacity-60"
                   >
@@ -404,13 +436,13 @@ export default function MobilityToolkit({
               </div>
             )}
 
-            {/* B. TRANSIT LENS */}
+            {/* B. TRANSIT LENS + MULTIMODAL REROUTING */}
             {activeFeature === "lens" && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="flex-1 min-w-[240px] flex items-center justify-center gap-2 border-2 border-dashed border-[#E83E8C]/40 hover:border-[#FF65B4] rounded-2xl p-4 cursor-pointer bg-[#0B1020]/60 transition text-sm text-[#F8FAFC]">
                     <Upload className="h-4 w-4 text-[#FF65B4]" />
-                    <span>{lensFile ? lensFile.name : "Upload transit sign / route board (PNG, JPG, WebP)"}</span>
+                    <span>{lensFile ? lensFile.name : "Upload transit sign / Marathi lift notice (PNG, JPG, WebP)"}</span>
                     <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLensFile} className="hidden" />
                   </label>
                   <select
@@ -475,45 +507,92 @@ export default function MobilityToolkit({
                     )}
                     <p className="text-xs text-[#38D996]">{lensResult.travel_guidance}</p>
                     <p className="text-[11px] text-[#FFBF69]">{lensResult.uncertainty}</p>
+
+                    {lensResult.detected_disruption?.has_disruption && (
+                      <div className="p-3.5 rounded-2xl bg-[#E83E8C]/15 border border-[#E83E8C]/40 flex flex-wrap items-center justify-between gap-3">
+                        <div className="text-xs">
+                          <div className="font-semibold text-[#FF65B4]">
+                            Disruption Detected: {lensResult.detected_disruption.station}
+                          </div>
+                          <div className="text-[#F8FAFC]">
+                            {lensResult.detected_disruption.description || "Outage detected in uploaded notice."}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleAutoRerouteFromLens(lensResult.detected_disruption)}
+                          className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#E83E8C] to-[#B81768] text-white text-xs font-semibold"
+                        >
+                          Auto-Reroute via Disruption Agent →
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             )}
 
-            {/* C. CROWD INSIGHTS */}
+            {/* C. CROWD INSIGHTS + BEAT THE RUSH + COMMUTER KARMA */}
             {activeFeature === "crowd" && (
               <div className="space-y-4">
-                <div className="flex flex-wrap gap-3">
-                  <select
-                    value={crowdStation}
-                    onChange={(e) => {
-                      setCrowdStation(e.target.value);
-                      loadCrowd(e.target.value, crowdTime);
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-[#0B1020] border border-white/15 text-xs text-[#F8FAFC]"
-                  >
-                    <option value="">All Stations</option>
-                    {crowdData.stations.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={crowdTime}
-                    onChange={(e) => {
-                      setCrowdTime(e.target.value);
-                      loadCrowd(crowdStation, e.target.value);
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-[#0B1020] border border-white/15 text-xs text-[#F8FAFC]"
-                  >
-                    <option value="">All Time Windows</option>
-                    {crowdData.time_slots.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
-                  <span className="text-[11px] px-3 py-1.5 rounded-full bg-[#FFBF69]/15 text-[#FFBF69] border border-[#FFBF69]/30">
-                    SIMULATED DATA
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    <select
+                      value={crowdStation}
+                      onChange={(e) => {
+                        setCrowdStation(e.target.value);
+                        loadCrowd(e.target.value, crowdTime);
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-[#0B1020] border border-white/15 text-xs text-[#F8FAFC]"
+                    >
+                      <option value="">All Stations</option>
+                      {crowdData.stations.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={crowdTime}
+                      onChange={(e) => {
+                        setCrowdTime(e.target.value);
+                        loadCrowd(crowdStation, e.target.value);
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-[#0B1020] border border-white/15 text-xs text-[#F8FAFC]"
+                    >
+                      <option value="">All Time Windows</option>
+                      {crowdData.time_slots.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Commuter Karma Green Points Bar */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-[#38D996]/15 text-[#38D996] border border-[#38D996]/30">
+                      <Award className="h-3.5 w-3.5" />
+                      {greenPoints} Green Points
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleKarmaReport("platform_crowded")}
+                      className="text-[11px] px-3 py-1.5 rounded-xl bg-[#0B1020] border border-[#E83E8C]/35 text-[#FF65B4] hover:bg-[#E83E8C]/15"
+                    >
+                      + Report Platform Crowded
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleKarmaReport("lift_out_of_order")}
+                      className="text-[11px] px-3 py-1.5 rounded-xl bg-[#0B1020] border border-[#FFBF69]/35 text-[#FFBF69] hover:bg-[#FFBF69]/15"
+                    >
+                      + Report Lift Outage
+                    </button>
+                  </div>
                 </div>
+
+                {karmaToast && (
+                  <div className="p-2.5 rounded-xl bg-[#38D996]/15 border border-[#38D996]/30 text-xs text-[#38D996]">
+                    {karmaToast}
+                  </div>
+                )}
 
                 {crowdError && (
                   <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
@@ -537,7 +616,7 @@ export default function MobilityToolkit({
                             <div className="text-[11px] text-[#9CA3B8]">{ins.time_slot} · {ins.day_type}</div>
                           </div>
                           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E83E8C]/15 text-[#FF65B4] border border-[#E83E8C]/30">
-                            {ins.category}
+                            {ins.category} ({ins.score}/100)
                           </span>
                         </div>
                         <div className="w-full h-2 rounded-full bg-[#151C30] overflow-hidden">
@@ -547,6 +626,12 @@ export default function MobilityToolkit({
                           />
                         </div>
                         <p className="text-[11px] text-[#9CA3B8]">{ins.explanation}</p>
+                        {ins.smart_nudge && (
+                          <div className="p-2 rounded-xl bg-[#B99AFF]/10 border border-[#B99AFF]/25 text-[11px] text-[#F8FAFC] flex items-start gap-1.5">
+                            <Sparkles className="h-3.5 w-3.5 text-[#FF65B4] shrink-0 mt-0.5" />
+                            <span>{ins.smart_nudge}</span>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -554,7 +639,7 @@ export default function MobilityToolkit({
               </div>
             )}
 
-            {/* D. RIDE POOLING */}
+            {/* D. SAFE RIDE POOLING + WHATSAPP SHARE */}
             {activeFeature === "ridepool" && (
               <form onSubmit={handlePoolMatch} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -589,6 +674,28 @@ export default function MobilityToolkit({
                   </div>
                 </div>
 
+                <div className="flex flex-wrap items-center gap-4 text-xs text-[#F8FAFC]">
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={womenOnly}
+                      onChange={(e) => setWomenOnly(e.target.checked)}
+                      className="rounded border-white/20 bg-[#0B1020] text-[#E83E8C]"
+                    />
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#FF65B4]" />
+                    Women-Only Pod
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={verifiedOrgOnly}
+                      onChange={(e) => setVerifiedOrgOnly(e.target.checked)}
+                      className="rounded border-white/20 bg-[#0B1020] text-[#E83E8C]"
+                    />
+                    Verified IT Park / Company Domain Only
+                  </label>
+                </div>
+
                 {poolError && (
                   <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
                     {poolError}
@@ -604,30 +711,49 @@ export default function MobilityToolkit({
                       </span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {poolResult.matches.map((m) => (
-                        <div key={m.commuter_id} className="p-4 rounded-2xl bg-[#0B1020]/80 border border-white/10 space-y-2">
-                          <div className="flex justify-between items-center">
-                            <span className="text-sm font-semibold text-[#F8FAFC]">{m.display_label}</span>
-                            <span className="text-xs text-[#38D996] font-semibold">
-                              Save ~₹{m.estimated_savings_inr}
-                            </span>
+                      {poolResult.matches.map((m) => {
+                        const waText = encodeURIComponent(
+                          `MetroMind Live Trip Share (Simulated Demo): ${m.mode} from ${m.origin_station} (${m.pickup_gate}) to ${m.destination_area} at ${m.departure_window}.`
+                        );
+                        return (
+                          <div key={m.commuter_id} className="p-4 rounded-2xl bg-[#0B1020]/80 border border-white/10 space-y-2.5">
+                            <div className="flex justify-between items-start gap-2">
+                              <div>
+                                <div className="text-sm font-semibold text-[#F8FAFC]">{m.display_label}</div>
+                                <div className="text-[11px] text-[#B99AFF]">
+                                  {m.verified_org || m.mode} {m.women_only ? "· Women-Only" : ""}
+                                </div>
+                              </div>
+                              <span className="text-xs text-[#38D996] font-semibold">
+                                ~₹{m.estimated_individual_cost_inr} (Save ₹{m.estimated_savings_inr})
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-3 text-xs text-[#9CA3B8]">
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="h-3.5 w-3.5 text-[#FF65B4]" />
+                                {m.origin_station} → {m.destination_area}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="h-3.5 w-3.5 text-[#B99AFF]" />
+                                {m.departure_window}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <IndianRupee className="h-3.5 w-3.5 text-[#FFBF69]" />
+                                {m.pickup_gate}
+                              </span>
+                            </div>
+                            <a
+                              href={`https://wa.me/?text=${waText}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-xl bg-[#38D996]/15 hover:bg-[#38D996]/25 text-[#38D996] border border-[#38D996]/30 font-semibold"
+                            >
+                              <Share2 className="h-3 w-3" />
+                              Share Live Trip via WhatsApp
+                            </a>
                           </div>
-                          <div className="flex flex-wrap gap-3 text-xs text-[#9CA3B8]">
-                            <span className="inline-flex items-center gap-1">
-                              <MapPin className="h-3.5 w-3.5 text-[#FF65B4]" />
-                              {m.origin_station} → {m.destination_area}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5 text-[#B99AFF]" />
-                              {m.departure_window}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <IndianRupee className="h-3.5 w-3.5 text-[#FFBF69]" />
-                              ~₹{m.estimated_individual_cost_inr}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}

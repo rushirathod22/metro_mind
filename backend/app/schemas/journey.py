@@ -46,6 +46,10 @@ class RouteOption(BaseModel):
     tradeoffs: List[str] = Field(default_factory=list)
     reasoning_summary: str
     confidence_note: str = "Illustrative recommendation; route details require verification."
+    coach_guidance: Optional[str] = None
+    footpath_warnings: List[str] = Field(default_factory=list)
+    co2_saved_kg: float = 2.4
+    rupees_saved_vs_cab: int = 140
 
 
 class JourneyPlanResponse(BaseModel):

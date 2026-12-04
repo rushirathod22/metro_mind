@@ -1,26 +1,32 @@
 [
   {
     "commuter_id": "demo_user_001",
-    "display_label": "Commuter A (Student)",
+    "display_label": "Commuter A (Verified IT Park)",
     "origin_station": "Civil Court Interchange",
     "destination_area": "Hinjawadi Phase 1",
     "departure_window": "18:00-18:30",
     "seats": 2,
-    "estimated_total_fare_inr": 150,
-    "estimated_solo_fare_inr": 150,
-    "mode": "Shared Auto / Cab",
+    "estimated_total_fare_inr": 90,
+    "estimated_solo_fare_inr": 170,
+    "mode": "Women-Only Shared Cab",
+    "women_only": true,
+    "verified_org": "Infosys · Hinjawadi IT Park",
+    "pickup_gate": "Gate 2 (Covered Pickup Bay)",
     "source": "simulated"
   },
   {
     "commuter_id": "demo_user_002",
-    "display_label": "Commuter B (IT Professional)",
+    "display_label": "Commuter B (Verified IT Park)",
     "origin_station": "Civil Court Interchange",
     "destination_area": "Hinjawadi Phase 1",
     "departure_window": "18:00-18:30",
     "seats": 1,
-    "estimated_total_fare_inr": 150,
-    "estimated_solo_fare_inr": 150,
-    "mode": "Shared Auto / Cab",
+    "estimated_total_fare_inr": 90,
+    "estimated_solo_fare_inr": 170,
+    "mode": "Shared Cab",
+    "women_only": false,
+    "verified_org": "TCS · Sahyadri Park",
+    "pickup_gate": "Gate 2 (Covered Pickup Bay)",
     "source": "simulated"
   },
   {
@@ -30,9 +36,12 @@
     "destination_area": "Hinjawadi Phase 1",
     "departure_window": "09:00-09:30",
     "seats": 2,
-    "estimated_total_fare_inr": 160,
+    "estimated_total_fare_inr": 120,
     "estimated_solo_fare_inr": 160,
-    "mode": "Shared Cab",
+    "mode": "Women-Only Shared Auto",
+    "women_only": true,
+    "verified_org": "Wipro · Phase 2",
+    "pickup_gate": "Gate 1 (Main Metro Exit)",
     "source": "simulated"
   },
   {
@@ -43,8 +52,11 @@
     "departure_window": "18:00-18:30",
     "seats": 2,
     "estimated_total_fare_inr": 90,
-    "estimated_solo_fare_inr": 90,
+    "estimated_solo_fare_inr": 120,
     "mode": "Shared Auto",
+    "women_only": false,
+    "verified_org": null,
+    "pickup_gate": "Gate 3 (Feeder Stand)",
     "source": "simulated"
   },
   {
@@ -54,9 +66,12 @@
     "destination_area": "Baner / Balewadi",
     "departure_window": "09:00-09:30",
     "seats": 1,
-    "estimated_total_fare_inr": 120,
-    "estimated_solo_fare_inr": 120,
-    "mode": "Shared Auto",
+    "estimated_total_fare_inr": 100,
+    "estimated_solo_fare_inr": 140,
+    "mode": "Women-Only Shared Auto",
+    "women_only": true,
+    "verified_org": "Balewadi High St Tech Hub",
+    "pickup_gate": "Gate 1 (Lift Exit)",
     "source": "simulated"
   },
   {
@@ -66,9 +81,12 @@
     "destination_area": "Hinjawadi Phase 2",
     "departure_window": "09:00-09:30",
     "seats": 2,
-    "estimated_total_fare_inr": 140,
-    "estimated_solo_fare_inr": 140,
+    "estimated_total_fare_inr": 120,
+    "estimated_solo_fare_inr": 160,
     "mode": "Shared Cab",
+    "women_only": false,
+    "verified_org": "Cognizant · Phase 2",
+    "pickup_gate": "Gate 2 (Covered Bay)",
     "source": "simulated"
   }
 ]

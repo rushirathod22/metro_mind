@@ -21,12 +21,12 @@ const CROWD_DATA = [
 ];
 
 const COMMUTERS = [
-  { commuter_id: "demo_user_001", display_label: "Commuter A (Student)", origin_station: "Civil Court Interchange", destination_area: "Hinjawadi Phase 1", departure_window: "18:00-18:30", seats: 2, estimated_total_fare_inr: 150, estimated_solo_fare_inr: 150, mode: "Shared Auto / Cab" },
-  { commuter_id: "demo_user_002", display_label: "Commuter B (IT Professional)", origin_station: "Civil Court Interchange", destination_area: "Hinjawadi Phase 1", departure_window: "18:00-18:30", seats: 1, estimated_total_fare_inr: 150, estimated_solo_fare_inr: 150, mode: "Shared Auto / Cab" },
-  { commuter_id: "demo_user_003", display_label: "Commuter C (Analyst)", origin_station: "Shivajinagar", destination_area: "Hinjawadi Phase 1", departure_window: "09:00-09:30", seats: 2, estimated_total_fare_inr: 160, estimated_solo_fare_inr: 160, mode: "Shared Cab" },
-  { commuter_id: "demo_user_004", display_label: "Commuter D (Researcher)", origin_station: "Swargate", destination_area: "Kothrud / Vanaz", departure_window: "18:00-18:30", seats: 2, estimated_total_fare_inr: 90, estimated_solo_fare_inr: 90, mode: "Shared Auto" },
-  { commuter_id: "demo_user_005", display_label: "Commuter E (Designer)", origin_station: "Vanaz", destination_area: "Baner / Balewadi", departure_window: "09:00-09:30", seats: 1, estimated_total_fare_inr: 120, estimated_solo_fare_inr: 120, mode: "Shared Auto" },
-  { commuter_id: "demo_user_006", display_label: "Commuter F (Engineer)", origin_station: "PCMC", destination_area: "Hinjawadi Phase 2", departure_window: "09:00-09:30", seats: 2, estimated_total_fare_inr: 140, estimated_solo_fare_inr: 140, mode: "Shared Cab" }
+  { commuter_id: "demo_user_001", display_label: "Commuter A (Verified IT Park)", origin_station: "Civil Court Interchange", destination_area: "Hinjawadi Phase 1", departure_window: "18:00-18:30", seats: 2, estimated_total_fare_inr: 90, estimated_solo_fare_inr: 170, mode: "Women-Only Shared Cab", women_only: true, verified_org: "Infosys · Hinjawadi IT Park", pickup_gate: "Gate 2 (Covered Pickup Bay)" },
+  { commuter_id: "demo_user_002", display_label: "Commuter B (Verified IT Park)", origin_station: "Civil Court Interchange", destination_area: "Hinjawadi Phase 1", departure_window: "18:00-18:30", seats: 1, estimated_total_fare_inr: 90, estimated_solo_fare_inr: 170, mode: "Shared Cab", women_only: false, verified_org: "TCS · Sahyadri Park", pickup_gate: "Gate 2 (Covered Pickup Bay)" },
+  { commuter_id: "demo_user_003", display_label: "Commuter C (Analyst)", origin_station: "Shivajinagar", destination_area: "Hinjawadi Phase 1", departure_window: "09:00-09:30", seats: 2, estimated_total_fare_inr: 120, estimated_solo_fare_inr: 160, mode: "Women-Only Shared Auto", women_only: true, verified_org: "Wipro · Phase 2", pickup_gate: "Gate 1 (Main Metro Exit)" },
+  { commuter_id: "demo_user_004", display_label: "Commuter D (Researcher)", origin_station: "Swargate", destination_area: "Kothrud / Vanaz", departure_window: "18:00-18:30", seats: 2, estimated_total_fare_inr: 90, estimated_solo_fare_inr: 120, mode: "Shared Auto", women_only: false, verified_org: null, pickup_gate: "Gate 3 (Feeder Stand)" },
+  { commuter_id: "demo_user_005", display_label: "Commuter E (Designer)", origin_station: "Vanaz", destination_area: "Baner / Balewadi", departure_window: "09:00-09:30", seats: 1, estimated_total_fare_inr: 100, estimated_solo_fare_inr: 140, mode: "Women-Only Shared Auto", women_only: true, verified_org: "Balewadi High St Tech Hub", pickup_gate: "Gate 1 (Lift Exit)" },
+  { commuter_id: "demo_user_006", display_label: "Commuter F (Engineer)", origin_station: "PCMC", destination_area: "Hinjawadi Phase 2", departure_window: "09:00-09:30", seats: 2, estimated_total_fare_inr: 120, estimated_solo_fare_inr: 160, mode: "Shared Cab", women_only: false, verified_org: "Cognizant · Phase 2", pickup_gate: "Gate 2 (Covered Bay)" }
 ];
 
 const DISRUPTIONS = [
@@ -34,6 +34,8 @@ const DISRUPTIONS = [
   { scenario_id: "scenario_002", type: "feeder_bus_delay", title: "Katraj–Swargate Feeder Bus Delay", station: "Swargate", description: "Simulated 20-minute delay on PMPML feeder buses arriving at Swargate.", status: "simulated" },
   { scenario_id: "scenario_003", type: "station_crowding_alert", title: "Shivajinagar Heavy Crowd Surge", station: "Shivajinagar", description: "Simulated high platform congestion at Shivajinagar during peak commute.", status: "simulated" }
 ];
+
+const KARMA_DELTA = {};
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -46,6 +48,22 @@ function scoreToCategory(score) {
   if (score <= 30) return "Low";
   if (score <= 65) return "Moderate";
   return "High";
+}
+
+function buildSmartNudge(station, timeSlot, score) {
+  if (score >= 66) {
+    const parts = (timeSlot || "18:00").split(":").map(Number);
+    let later = "20 min later";
+    if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+      const m = parts[1] + 20;
+      const h = (parts[0] + Math.floor(m / 60)) % 24;
+      later = `${String(h).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    }
+    const dropped = Math.max(32, score - 38);
+    return `Beat the Rush: Leaving 20 min later at ${later} drops simulated crowd density to ~${dropped}/100 and saves ~₹15 on last-mile surge pricing.`;
+  }
+  if (score >= 40) return `Moderate flow at ${station}. Middle coaches (Coach 2) typically have more space.`;
+  return null;
 }
 
 async function callGemini({ prompt, imageBase64, imageMime, jsonMode = true }) {
@@ -101,18 +119,40 @@ export default async (req) => {
       const okStation = !stationQ || stationQ === "all" || r.station_name.toLowerCase().includes(stationQ) || r.station_id.toLowerCase().includes(stationQ);
       const okTime = !timeQ || timeQ === "all" || r.time_slot.toLowerCase() === timeQ;
       return okStation && okTime;
-    }).map((r) => ({
-      station_id: r.station_id,
-      station: r.station_name,
-      time_slot: r.time_slot,
-      day_type: r.day_type,
-      score: r.score,
-      category: scoreToCategory(r.score),
-      explanation: r.explanation,
-      data_source: "Simulated",
-      simulation: true,
-    }));
+    }).map((r) => {
+      const delta = KARMA_DELTA[r.station_name.toLowerCase()] || 0;
+      const score = Math.min(100, Math.max(0, r.score + delta));
+      return {
+        station_id: r.station_id,
+        station: r.station_name,
+        time_slot: r.time_slot,
+        day_type: r.day_type,
+        score,
+        category: scoreToCategory(score),
+        explanation: r.explanation,
+        smart_nudge: buildSmartNudge(r.station_name, r.time_slot, score),
+        data_source: delta ? "Simulated + Commuter Karma" : "Simulated",
+        simulation: true,
+      };
+    });
     return json({ stations, time_slots, insights: filtered, simulation: true });
+  }
+
+  if (req.method === "POST" && path === "/crowd/report") {
+    const body = await req.json();
+    const station = (body.station || "Civil Court Interchange").trim();
+    const rtype = body.report_type || "platform_crowded";
+    const bump = rtype === "platform_crowded" ? 10 : 6;
+    const key = station.toLowerCase();
+    KARMA_DELTA[key] = Math.min(25, (KARMA_DELTA[key] || 0) + bump);
+    return json({
+      station,
+      report_type: rtype,
+      points_earned: 15,
+      message: `+15 Pune Metro Green Points earned! Report logged at ${station}.`,
+      updated_score: Math.min(100, 75 + KARMA_DELTA[key]),
+      simulation: true,
+    });
   }
 
   if (req.method === "GET" && path === "/journey/disruptions") {
@@ -123,7 +163,12 @@ export default async (req) => {
     const body = await req.json();
     const destQ = (body.destination || "").trim().toLowerCase();
     const stationQ = (body.station || "").trim().toLowerCase();
+    const womenOnly = Boolean(body.women_only);
+    const verifiedOrgOnly = Boolean(body.verified_org_only);
+
     const matches = COMMUTERS.filter((c) => {
+      if (womenOnly && !c.women_only) return false;
+      if (verifiedOrgOnly && !c.verified_org) return false;
       const cDest = c.destination_area.toLowerCase();
       const tokens = destQ.split(/\s+/).filter((t) => t.length > 2);
       const destOk = cDest.includes(destQ) || destQ.includes(cDest) || tokens.some((t) => cDest.includes(t));
@@ -144,6 +189,9 @@ export default async (req) => {
         estimated_solo_cost_inr: c.estimated_solo_fare_inr,
         estimated_savings_inr: Math.max(0, c.estimated_solo_fare_inr - individual),
         match_reason: `Similar destination (${c.destination_area}) & compatible window (${c.departure_window}).`,
+        women_only: Boolean(c.women_only),
+        verified_org: c.verified_org || null,
+        pickup_gate: c.pickup_gate || "Gate 2 (Covered Pickup Bay)",
         source: "simulated",
       };
     });
@@ -151,7 +199,7 @@ export default async (req) => {
       matches,
       message: matches.length
         ? `Found ${matches.length} simulated commuter match(es). No real passenger matching or booking is performed.`
-        : "No matching simulated commuters were found for this destination and time window.",
+        : "No matching simulated commuters were found for this filter.",
       data_source: "Simulated commuters",
       simulation: true,
     });
@@ -164,7 +212,8 @@ export default async (req) => {
     if (!origin || !destination) return json({ detail: "Origin and destination are required." }, 422);
     const language = body.language || "English";
     const prefs = body.preferences || {};
-    const prompt = `Plan an urban multimodal commute in Pune, India in ${language}. Origin: ${origin}, Destination: ${destination}, Budget: ${body.budget ?? "Any"}, Preferences: ${JSON.stringify(prefs)}. Return JSON with keys: journey_summary, routes (array of {route_name, steps:[{mode,instruction,source_status:"unverified"}], estimated_cost_inr:null, estimated_duration_minutes:null, tradeoffs:[], reasoning_summary, confidence_note}), last_mile_recommendation, disclaimer.`;
+    const isAcc = Boolean(prefs.accessibility || prefs.minimize_walking);
+    const prompt = `Plan an urban multimodal commute in Pune, India in ${language}. Origin: ${origin}, Destination: ${destination}, Budget: ${body.budget ?? "Any"}, Preferences: ${JSON.stringify(prefs)}. Return JSON with keys: journey_summary, routes (array of {route_name, steps:[{mode,instruction,source_status:"unverified"}], estimated_cost_inr:85, estimated_duration_minutes:52, tradeoffs:[], reasoning_summary, confidence_note, coach_guidance, footpath_warnings:[], co2_saved_kg:2.4, rupees_saved_vs_cab:140}), last_mile_recommendation, disclaimer.`;
     try {
       const ai = await callGemini({ prompt, jsonMode: true });
       if (ai?.routes?.length) {
@@ -175,19 +224,23 @@ export default async (req) => {
     return json({
       journey_summary: `Illustrative multimodal journey from ${origin} to ${destination} (demo mode).`,
       routes: [{
-        route_name: "Balanced Multimodal (Demo)",
+        route_name: isAcc ? "Step-Free Pink Line + Shared Pool" : "Balanced Multimodal (Demo)",
         steps: [
-          { mode: "bus", instruction: `Board a local PMPML bus or feeder from ${origin} toward the nearest Pune Metro corridor.`, source_status: "unverified" },
-          { mode: "metro", instruction: "Use the Pune Metro corridor toward the interchange closest to your destination.", source_status: "unverified" },
-          { mode: prefs.minimize_walking || prefs.accessibility ? "auto" : "walking", instruction: `Complete the last-mile leg to ${destination}.`, source_status: "unverified" },
+          { mode: "bus", instruction: `Board a low-floor PMPML feeder from ${origin} toward Swargate / Metro corridor.`, source_status: "unverified" },
+          { mode: "metro", instruction: "Use the Pune Metro corridor toward Civil Court / nearest interchange.", source_status: "unverified" },
+          { mode: isAcc ? "auto" : "walking", instruction: `Complete the last-mile leg to ${destination} via ${isAcc ? "verified shared cab from covered bay" : "walking or shared auto"}.`, source_status: "unverified" },
         ],
-        estimated_cost_inr: null,
-        estimated_duration_minutes: null,
-        tradeoffs: ["Requires bus-to-metro transfer", "Verify live schedules and fares"],
-        reasoning_summary: "Balances cost and multimodal connectivity based on your preferences.",
+        estimated_cost_inr: 85,
+        estimated_duration_minutes: 52,
+        tradeoffs: [isAcc ? "Step-free lift priority" : "Requires bus-to-metro transfer", "Verify live schedules and fares"],
+        reasoning_summary: isAcc ? "Prioritizes step-free coach alignment, low walking, and budget-friendly shared last-mile." : "Balances cost and multimodal connectivity based on your preferences.",
         confidence_note: "Illustrative recommendation; route details require verification.",
+        coach_guidance: isAcc ? "Board Coach 2 (middle) for nearest step-free lift access at Civil Court Interchange." : null,
+        footpath_warnings: isAcc ? ["Steep/uneven footpath flagged near main road exit — use Gate 2 covered pickup bay."] : [],
+        co2_saved_kg: 2.4,
+        rupees_saved_vs_cab: 140,
       }],
-      last_mile_recommendation: "Consider a shared auto or feeder connection for the final leg.",
+      last_mile_recommendation: isAcc ? "Use Gate 2 covered shared-cab/auto bay for a step-free last-mile leg." : "Consider a shared auto or feeder connection for the final leg.",
       disclaimer: "AI-assisted demo guidance. Verify live schedules and fares before travel.",
       data_source: "AI-assisted demo (fallback)",
       language,
@@ -200,7 +253,7 @@ export default async (req) => {
     const ctx = body.journey_context || {};
     const dis = body.disruption || {};
     const language = ctx.language || "English";
-    const prompt = `Evaluate a SIMULATED disruption (${dis.type} at ${dis.station}) for journey ${ctx.origin} -> ${ctx.destination} in ${language}. Return JSON: {disruption_summary, impact_on_journey, alternative_routes:[{route_name, steps:[{mode,instruction,source_status:"simulated"}], estimated_cost_inr:null, estimated_duration_minutes:null, tradeoffs:[], reasoning_summary, confidence_note}], reasoning_summary, simulation:true, disclaimer}.`;
+    const prompt = `Evaluate a SIMULATED disruption (${dis.type} at ${dis.station}: ${dis.description || ""}) for journey ${ctx.origin} -> ${ctx.destination} in ${language}. Return JSON: {disruption_summary, impact_on_journey, alternative_routes:[{route_name, steps:[{mode,instruction,source_status:"simulated"}], estimated_cost_inr:90, estimated_duration_minutes:58, tradeoffs:[], reasoning_summary, confidence_note, coach_guidance, footpath_warnings:[], co2_saved_kg:2.1, rupees_saved_vs_cab:130}], reasoning_summary, simulation:true, disclaimer}.`;
     try {
       const ai = await callGemini({ prompt, jsonMode: true });
       if (ai?.alternative_routes?.length) {
@@ -209,21 +262,25 @@ export default async (req) => {
     } catch { /* fallback */ }
 
     return json({
-      disruption_summary: `Simulated disruption (${dis.type || "interchange_unavailable"}) detected at ${dis.station || "Demo Station"}.`,
-      impact_on_journey: `Your planned connection via ${dis.station || "Demo Station"} is marked unavailable in this simulation.`,
+      disruption_summary: `Simulated disruption (${dis.type || "interchange_unavailable"}) detected at ${dis.station || "Civil Court Interchange"}.`,
+      impact_on_journey: `Your planned connection/lift via ${dis.station || "Civil Court Interchange"} is marked unavailable in this simulation.`,
       alternative_routes: [{
-        route_name: `Bypass ${dis.station || "Station"} (Simulated Alternative)`,
+        route_name: `Step-Free Bypass around ${dis.station || "Civil Court"} (Simulated)`,
         steps: [
-          { mode: "bus", instruction: `Take a direct PMPML bus corridor from ${ctx.origin || "Origin"} bypassing ${dis.station || "the disrupted station"}.`, source_status: "simulated" },
-          { mode: "auto", instruction: `Use a shared auto for the final leg to ${ctx.destination || "Destination"}.`, source_status: "simulated" },
+          { mode: "bus", instruction: `Take a low-floor PMPML corridor from ${ctx.origin || "Origin"} bypassing ${dis.station || "the disrupted station"}.`, source_status: "simulated" },
+          { mode: "auto", instruction: `Use a verified shared cab from the covered bay for the final leg to ${ctx.destination || "Destination"}.`, source_status: "simulated" },
         ],
-        estimated_cost_inr: null,
-        estimated_duration_minutes: null,
-        tradeoffs: ["Avoids disrupted interchange", "Road traffic may vary"],
-        reasoning_summary: "Rerouted using direct bus and shared last-mile transport.",
+        estimated_cost_inr: 90,
+        estimated_duration_minutes: 58,
+        tradeoffs: ["Avoids out-of-order lift / disrupted interchange", "Road traffic may vary"],
+        reasoning_summary: "Rerouted around the reported lift/interchange outage while staying within budget.",
         confidence_note: "Simulated disruption alternative; verify live operations.",
+        coach_guidance: "Use step-free Gate 2 exit or direct low-floor feeder.",
+        footpath_warnings: [],
+        co2_saved_kg: 2.1,
+        rupees_saved_vs_cab: 130,
       }],
-      reasoning_summary: "Bypassed disrupted interchange based on your preferences.",
+      reasoning_summary: "Bypassed disrupted lift/interchange based on your accessibility & budget preferences.",
       simulation: true,
       disclaimer: "Simulated disruption scenario for demonstration purposes only.",
       language,
@@ -245,7 +302,7 @@ export default async (req) => {
     if (buf.length > 5 * 1024 * 1024) {
       return json({ detail: "Image exceeds the 5 MB upload limit." }, 400);
     }
-    const prompt = `Analyze this transit image in ${language}. Question: ${question}. Return JSON: {summary, visible_information:[], translation:string|null, travel_guidance, uncertainty}.`;
+    const prompt = `Analyze this transit image in ${language}. Question: ${question}. If the sign mentions a broken lift/elevator, escalator, or closed gate, set detected_disruption.has_disruption to true. Return JSON: {summary, visible_information:[], translation:string|null, travel_guidance, uncertainty, detected_disruption:{has_disruption:false, disruption_type:"none", station:"Civil Court Interchange", description:""}}.`;
     try {
       const ai = await callGemini({
         prompt,
@@ -258,6 +315,8 @@ export default async (req) => {
       }
     } catch { /* fallback */ }
 
+    const qLower = String(question).toLowerCase();
+    const mentionsLift = ["lift", "elevator", "outage", "broken", "closed", "लिफ्ट", "बंद"].some((k) => qLower.includes(k));
     return json({
       summary: "Image received and validated, but GEMINI_API_KEY is not configured in Netlify environment variables.",
       visible_information: ["Image uploaded successfully."],
@@ -266,6 +325,9 @@ export default async (req) => {
       uncertainty: "Live visual interpretation requires a configured Gemini API key.",
       language,
       ai_powered: false,
+      detected_disruption: mentionsLift
+        ? { has_disruption: true, disruption_type: "lift_outage", station: "Civil Court Interchange", description: "Simulated lift outage detected from notice context." }
+        : { has_disruption: false, disruption_type: "none", station: "Civil Court Interchange", description: "" },
     });
   }
 

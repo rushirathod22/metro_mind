@@ -8,6 +8,7 @@ import {
   Footprints,
   IndianRupee,
   Info,
+  Leaf,
   Sparkles,
   TrainFront,
 } from "lucide-react";
@@ -94,6 +95,47 @@ export default function RouteVisualization({
           <p className="text-xs text-[#B99AFF]">
             Last-mile guidance: {journeyResult.last_mile_recommendation}
           </p>
+        )}
+
+        {/* Green Commute & Rupee Impact Tracker */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+          <div className="p-3.5 rounded-2xl bg-[#38D996]/10 border border-[#38D996]/30 flex items-center gap-3">
+            <Leaf className="h-5 w-5 text-[#38D996] shrink-0" />
+            <div className="text-xs">
+              <div className="font-semibold text-[#38D996]">
+                Saves ₹{activeRoute.rupees_saved_vs_cab ?? 140} vs. solo cab &amp; cuts{" "}
+                {activeRoute.co2_saved_kg ?? 2.4} kg CO₂
+              </div>
+              <div className="text-[#9CA3B8]">Estimated per-trip commuter &amp; carbon impact</div>
+            </div>
+          </div>
+          <div className="p-3.5 rounded-2xl bg-[#B99AFF]/10 border border-[#B99AFF]/25 flex items-center gap-3">
+            <Sparkles className="h-5 w-5 text-[#B99AFF] shrink-0" />
+            <div className="text-xs">
+              <div className="font-semibold text-[#F8FAFC]">
+                Pune City Impact (Simulated)
+              </div>
+              <div className="text-[#9CA3B8]">
+                If 10,000 Katraj–Hinjawadi commuters shift to Metro + Pool, Pune saves ~24 tons CO₂ daily.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Step-Free Micro-Navigation (when Accessibility Mode is ON) */}
+        {(activeRoute.coach_guidance || activeRoute.footpath_warnings?.length > 0) && (
+          <div className="p-3.5 rounded-2xl bg-[#E83E8C]/10 border border-[#E83E8C]/30 space-y-1 text-xs">
+            {activeRoute.coach_guidance && (
+              <div className="text-[#FF65B4] font-semibold">
+                Step-Free Micro-Navigation: {activeRoute.coach_guidance}
+              </div>
+            )}
+            {activeRoute.footpath_warnings?.map((w, wi) => (
+              <div key={wi} className="text-[#FFBF69]">
+                Footpath Caution: {w}
+              </div>
+            ))}
+          </div>
         )}
       </div>
 

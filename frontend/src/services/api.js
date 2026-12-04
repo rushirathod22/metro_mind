@@ -66,6 +66,15 @@ export async function fetchCrowdInsights({ station = "", time = "" } = {}) {
   return handleResponse(res, "Simulated crowd data is currently unavailable.");
 }
 
+export async function reportCrowdKarma(payload) {
+  const res = await fetch(`${API_BASE}/crowd/report`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(res, "Could not submit crowd report.");
+}
+
 export async function matchRidePool(payload) {
   const res = await fetch(`${API_BASE}/ride-pool/match`, {
     method: "POST",
