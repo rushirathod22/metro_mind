@@ -71,7 +71,7 @@ export default function HeroSection({ onPlanClick, onExploreClick }) {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55 }}
-          className="max-w-xl space-y-5 bg-slate-950/65 backdrop-blur-sm rounded-3xl p-6 sm:p-8 border border-white/10 shadow-2xl"
+          className="max-w-xl space-y-5 pt-2"
         >
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E83E8C]/20 backdrop-blur-md border border-[#E83E8C]/40 text-[#FF65B4] text-xs font-semibold tracking-widest uppercase">
             <Sparkles className="h-3.5 w-3.5" />
