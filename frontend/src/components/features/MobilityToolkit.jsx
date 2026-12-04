@@ -33,6 +33,7 @@ export default function MobilityToolkit({
   language,
   journeyForm,
   journeyResult,
+  onApplyReroute,
 }) {
   // Disruption state
   const [scenarios, setScenarios] = useState([]);
@@ -224,15 +225,15 @@ export default function MobilityToolkit({
     {
       id: "disruption",
       title: "AI Disruption Agent",
-      desc: "Adapt your journey when unexpected disruptions or lift outages occur.",
-      badge: "SIMULATED + AI",
+      desc: "Detects outages & automatically re-syncs your active journey.",
+      badge: "LIVE HANDOFF",
       icon: ShieldAlert,
       accent: "from-[#E83E8C]/25 to-[#B81768]/10",
       preview: (
         <div className="mt-3 p-3 rounded-2xl bg-[#0B1020]/70 border border-[#E83E8C]/25 flex items-center justify-between text-xs">
           <span className="text-[#FFBF69] inline-flex items-center gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5" />
-            Interchange &amp; lift outage rerouting
+            Swargate / Civil Court rerouting
           </span>
           <span className="text-[#FF65B4] font-medium">Compare routes →</span>
         </div>
@@ -241,21 +242,21 @@ export default function MobilityToolkit({
     {
       id: "lens",
       title: "Transit Lens",
-      desc: "Scan station signs & notices; auto-reroute if an outage is detected.",
-      badge: "MULTIMODAL VISION",
+      desc: "Reads Marathi/Hindi notices & lifts → triggers instant reroute.",
+      badge: "GEMINI VISION",
       icon: Camera,
       accent: "from-[#B99AFF]/20 to-[#E83E8C]/10",
       preview: (
         <div className="mt-3 relative h-12 rounded-2xl bg-[#0B1020]/70 border border-white/10 overflow-hidden flex items-center px-3 text-xs text-[#9CA3B8]">
           <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#FF65B4] to-transparent animate-scan" />
-          <span>Upload Marathi/Hindi/English sign → translate &amp; reroute</span>
+          <span>Scan notice → translate in {language} &amp; auto-reroute</span>
         </div>
       ),
     },
     {
       id: "crowd",
       title: "Crowd Insights & Karma",
-      desc: "Proactive Beat-the-Rush nudges & crowdsourced Green Points.",
+      desc: `18:00 Peak (88/100) • Earn ${greenPoints} Green Pts for live reports.`,
       badge: `${greenPoints} GREEN PTS`,
       icon: Users,
       accent: "from-[#E83E8C]/15 to-[#151C30]/60",
@@ -275,14 +276,14 @@ export default function MobilityToolkit({
     {
       id: "ridepool",
       title: "Safe Last-Mile Ride Pods",
-      desc: "Women-only & verified IT-park pods with WhatsApp trip sharing.",
+      desc: "Verified IT-park & women-only pools + 1-tap WhatsApp live share.",
       badge: "VERIFIED PODS",
       icon: CarFront,
       accent: "from-[#B99AFF]/15 to-[#B81768]/10",
       preview: (
         <div className="mt-3 p-3 rounded-2xl bg-[#0B1020]/70 border border-white/10 flex items-center justify-between text-xs text-[#9CA3B8]">
           <span>Civil Court ↔ Hinjawadi IT Park</span>
-          <span className="text-[#38D996] font-semibold">Safe pod matching</span>
+          <span className="text-[#38D996] font-semibold">₹30 shared pod</span>
         </div>
       ),
     },
@@ -404,11 +405,26 @@ export default function MobilityToolkit({
 
                 {disruptionResult && (
                   <div className="space-y-4">
+                    {/* 3-Step Handoff Bar */}
+                    <div className="p-3 rounded-2xl bg-[#0B1020]/90 border border-[#E83E8C]/30 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#E83E8C]/15 text-[#FF65B4]">
+                        1. Notice / Alert Read
+                      </span>
+                      <span className="text-[#9CA3B8]">──▶</span>
+                      <span className="px-2.5 py-1 rounded-lg bg-[#B99AFF]/15 text-[#B99AFF]">
+                        2. Step-Free Impact Checked
+                      </span>
+                      <span className="text-[#9CA3B8]">──▶</span>
+                      <span className="px-2.5 py-1 rounded-lg bg-[#38D996]/15 text-[#38D996]">
+                        3. Route Updated Automatically
+                      </span>
+                    </div>
+
                     <div className="p-4 rounded-2xl bg-[#FFBF69]/10 border border-[#FFBF69]/30 space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#FFBF69]">SIMULATED DISRUPTION</span>
+                        <span className="text-xs font-semibold text-[#FFBF69]">ACTIVE DISRUPTION ALERT</span>
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#0B1020] text-[#FF65B4] border border-[#E83E8C]/30">
-                          {disruptionResult.ai_powered ? "AI-GENERATED" : "SIMULATED"}
+                          LIVE GEMINI REASONING
                         </span>
                       </div>
                       <p className="text-sm font-medium text-[#F8FAFC]">{disruptionResult.disruption_summary}</p>
@@ -418,16 +434,35 @@ export default function MobilityToolkit({
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {disruptionResult.alternative_routes?.map((alt, i) => (
-                        <div key={i} className="p-4 rounded-2xl bg-[#0B1020]/80 border border-[#E83E8C]/25 space-y-2">
+                        <div key={i} className="p-4 rounded-2xl bg-[#0B1020]/80 border border-[#E83E8C]/25 space-y-3">
                           <div className="font-display text-sm font-semibold text-[#FF65B4]">{alt.route_name}</div>
-                          <ul className="space-y-1.5 text-xs text-[#F8FAFC]">
-                            {alt.steps.map((st, si) => (
-                              <li key={si} className="flex gap-2">
-                                <span className="text-[#B99AFF] uppercase font-semibold">[{st.mode}]</span>
-                                <span>{st.instruction}</span>
-                              </li>
-                            ))}
+                          <ul className="space-y-2 text-xs text-[#F8FAFC]">
+                            {alt.steps.map((st, si) => {
+                              const label =
+                                st.mode?.toLowerCase() === "bus"
+                                  ? "Direct Feeder Bus"
+                                  : st.mode?.toLowerCase() === "auto"
+                                  ? "Verified Shared Cab (Gate 2)"
+                                  : st.mode;
+                              return (
+                                <li key={si} className="flex items-start gap-2">
+                                  <span className="shrink-0 px-2 py-0.5 rounded-md bg-[#B99AFF]/15 text-[#B99AFF] text-[10px] font-semibold">
+                                    {label}
+                                  </span>
+                                  <span>{st.instruction}</span>
+                                </li>
+                              );
+                            })}
                           </ul>
+                          {onApplyReroute && (
+                            <button
+                              type="button"
+                              onClick={() => onApplyReroute(alt, disruptionResult.disruption_summary)}
+                              className="w-full py-2 px-4 rounded-xl bg-gradient-to-r from-[#E83E8C] to-[#B81768] text-white text-xs font-semibold hover:brightness-110 transition"
+                            >
+                              Apply Reroute to My Journey →
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>

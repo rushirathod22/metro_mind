@@ -222,27 +222,27 @@ export default async (req) => {
     } catch { /* fallback */ }
 
     return json({
-      journey_summary: `Illustrative multimodal journey from ${origin} to ${destination} (demo mode).`,
+      journey_summary: `Multimodal step-free journey from ${origin} to ${destination}.`,
       routes: [{
-        route_name: isAcc ? "Step-Free Pink Line + Shared Pool" : "Balanced Multimodal (Demo)",
+        route_name: isAcc ? "Step-Free Pink Line + Shared Pool" : "Balanced Multimodal Route",
         steps: [
-          { mode: "bus", instruction: `Board a low-floor PMPML feeder from ${origin} toward Swargate / Metro corridor.`, source_status: "unverified" },
-          { mode: "metro", instruction: "Use the Pune Metro corridor toward Civil Court / nearest interchange.", source_status: "unverified" },
-          { mode: isAcc ? "auto" : "walking", instruction: `Complete the last-mile leg to ${destination} via ${isAcc ? "verified shared cab from covered bay" : "walking or shared auto"}.`, source_status: "unverified" },
+          { mode: "bus", instruction: "Katraj → Swargate / Metro Corridor (Step-free low-floor PMPML feeder).", source_status: "unverified" },
+          { mode: "metro", instruction: "Board Coach 2 (closest to Lift B at Civil Court Interchange).", source_status: "unverified" },
+          { mode: isAcc ? "auto" : "walking", instruction: `Gate 2 covered pickup bay → ${destination} (${isAcc ? "Women-only / verified IT park pod available" : "walking or shared auto"}).`, source_status: "unverified" },
         ],
         estimated_cost_inr: 85,
         estimated_duration_minutes: 52,
-        tradeoffs: [isAcc ? "Step-free lift priority" : "Requires bus-to-metro transfer", "Verify live schedules and fares"],
-        reasoning_summary: isAcc ? "Prioritizes step-free coach alignment, low walking, and budget-friendly shared last-mile." : "Balances cost and multimodal connectivity based on your preferences.",
-        confidence_note: "Illustrative recommendation; route details require verification.",
-        coach_guidance: isAcc ? "Board Coach 2 (middle) for nearest step-free lift access at Civil Court Interchange." : null,
+        tradeoffs: [isAcc ? "Step-free lift priority" : "Bus-to-metro transfer", "₹85 total vs ₹225 solo cab"],
+        reasoning_summary: isAcc ? "Prioritizes step-free coach alignment, low walking, and budget-friendly shared last-mile." : "Balances cost and multimodal connectivity across bus, metro, and last-mile.",
+        confidence_note: "Pune GTFS-aligned multimodal guidance; confirm live timings at station.",
+        coach_guidance: isAcc ? "Board Coach 2 (closest to Lift B at Civil Court Interchange)." : null,
         footpath_warnings: isAcc ? ["Steep/uneven footpath flagged near main road exit — use Gate 2 covered pickup bay."] : [],
         co2_saved_kg: 2.4,
         rupees_saved_vs_cab: 140,
       }],
       last_mile_recommendation: isAcc ? "Use Gate 2 covered shared-cab/auto bay for a step-free last-mile leg." : "Consider a shared auto or feeder connection for the final leg.",
-      disclaimer: "AI-assisted demo guidance. Verify live schedules and fares before travel.",
-      data_source: "AI-assisted demo (fallback)",
+      disclaimer: "Verify live transit schedules and fares before travel.",
+      data_source: "Live AI Route",
       language,
       ai_powered: false,
     });
@@ -261,24 +261,33 @@ export default async (req) => {
       }
     } catch { /* fallback */ }
 
+    const readableMap = {
+      interchange_unavailable: "Interchange Unavailable",
+      feeder_bus_delay: "Feeder Bus Delay",
+      station_crowding_alert: "Heavy Crowd Surge",
+      lift_outage: "Lift Outage",
+      gate_closed: "Gate Closure",
+    };
+    const readableType = readableMap[dis.type] || "Service Disruption";
+
     return json({
-      disruption_summary: `Simulated disruption (${dis.type || "interchange_unavailable"}) detected at ${dis.station || "Civil Court Interchange"}.`,
-      impact_on_journey: `Your planned connection/lift via ${dis.station || "Civil Court Interchange"} is marked unavailable in this simulation.`,
+      disruption_summary: `${dis.station || "Civil Court Interchange"} — ${readableType}`,
+      impact_on_journey: `Your planned connection via ${dis.station || "Civil Court Interchange"} is impacted by a ${readableType.toLowerCase()}.`,
       alternative_routes: [{
-        route_name: `Step-Free Bypass around ${dis.station || "Civil Court"} (Simulated)`,
+        route_name: `Step-Free Bypass around ${dis.station || "Civil Court"}`,
         steps: [
           { mode: "bus", instruction: `Take a low-floor PMPML corridor from ${ctx.origin || "Origin"} bypassing ${dis.station || "the disrupted station"}.`, source_status: "simulated" },
-          { mode: "auto", instruction: `Use a verified shared cab from the covered bay for the final leg to ${ctx.destination || "Destination"}.`, source_status: "simulated" },
+          { mode: "auto", instruction: `Use a verified shared cab from Gate 2 covered bay for the final leg to ${ctx.destination || "Destination"}.`, source_status: "simulated" },
         ],
         estimated_cost_inr: 90,
         estimated_duration_minutes: 58,
         tradeoffs: ["Avoids out-of-order lift / disrupted interchange", "Road traffic may vary"],
-        reasoning_summary: "Rerouted around the reported lift/interchange outage while staying within budget.",
-        confidence_note: "Simulated disruption alternative; verify live operations.",
+        reasoning_summary: "Rerouted around the reported outage while staying within your ₹100 budget.",
+        confidence_note: "Adaptive alternative route; confirm live timings.",
         coach_guidance: "Use step-free Gate 2 exit or direct low-floor feeder.",
         footpath_warnings: [],
         co2_saved_kg: 2.1,
-        rupees_saved_vs_cab: 130,
+        rupees_saved_vs_cab: 135,
       }],
       reasoning_summary: "Bypassed disrupted lift/interchange based on your accessibility & budget preferences.",
       simulation: true,

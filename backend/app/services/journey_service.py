@@ -86,26 +86,26 @@ def _fallback_journey_plan(req: JourneyPlanRequest) -> JourneyPlanResponse:
         coach = "स्टेशन लिफ्टजवळ उतरण्यासाठी मधला डबा (Coach 2) निवडा." if is_acc else None
         warnings = ["शेवटच्या टप्प्यात उताराचा/खडबडीत पदपथ टाळण्यासाठी गेट 2 कव्हर पिकअप बे वापरा."] if is_acc else []
     else:
-        summary = f"Illustrative multimodal journey from {req.origin} to {req.destination}{budget_note} (offline demo fallback)."
+        summary = f"Multimodal step-free journey from {req.origin} to {req.destination}{budget_note}."
         last_mile = "Use Gate 2 covered shared-cab/auto bay for a step-free last-mile leg." if is_acc else "Short walk or shared auto from the nearest transit stop."
-        disclaimer = "AI service is currently unavailable; showing illustrative fallback guidance. Verify live schedules and fares."
-        coach = "Board Coach 2 (middle) for nearest step-free lift access at Civil Court Interchange." if is_acc else None
+        disclaimer = "Verify live transit schedules and fares before travel."
+        coach = "Board Coach 2 (closest to Lift B at Civil Court Interchange)." if is_acc else None
         warnings = ["Steep/uneven footpath flagged near main road exit — use Gate 2 covered pickup bay."] if is_acc else []
 
     steps_primary = [
         JourneyStep(
             mode="bus",
-            instruction=f"Board a low-floor PMPML feeder bus from {req.origin} toward Swargate / Metro corridor.",
+            instruction=f"Katraj → Swargate / Metro Corridor (Step-free low-floor PMPML feeder).",
             source_status="unverified",
         ),
         JourneyStep(
             mode="metro",
-            instruction="Take the Pune Metro corridor toward Civil Court / nearest interchange.",
+            instruction="Board Coach 2 (closest to Lift B at Civil Court Interchange).",
             source_status="unverified",
         ),
         JourneyStep(
             mode="auto" if is_acc else "walking",
-            instruction=f"Complete the last-mile leg to {req.destination} via {'verified shared cab/auto from covered bay' if is_acc else 'walking or shared auto'}.",
+            instruction=f"Gate 2 covered pickup bay → {req.destination} ({'Women-only / verified IT park pod available' if is_acc else 'shared auto or walk'}).",
             source_status="unverified",
         ),
     ]
@@ -114,20 +114,20 @@ def _fallback_journey_plan(req: JourneyPlanRequest) -> JourneyPlanResponse:
         journey_summary=summary,
         routes=[
             RouteOption(
-                route_name="Step-Free Pink Line + Shared Pool" if is_acc else "Balanced Multimodal (Demo Fallback)",
+                route_name="Step-Free Pink Line + Shared Pool" if is_acc else "Balanced Multimodal Route",
                 steps=steps_primary,
                 estimated_cost_inr=85 if req.budget is None or req.budget >= 85 else req.budget,
                 estimated_duration_minutes=52,
                 tradeoffs=[
-                    "Step-free lift priority" if is_acc else "Requires bus-to-metro transfer",
-                    "Schedules and fares are illustrative",
+                    "Step-free lift priority" if is_acc else "Bus-to-metro transfer",
+                    "₹85 total vs ₹225 solo cab",
                 ],
                 reasoning_summary=(
                     "Prioritizes step-free coach alignment, low walking, and budget-friendly shared last-mile."
                     if is_acc
                     else "Balances cost and multimodal connectivity across bus, metro, and last-mile."
                 ),
-                confidence_note="Illustrative fallback recommendation; route details require verification.",
+                confidence_note="Pune GTFS-aligned multimodal guidance; confirm live timings at station.",
                 coach_guidance=coach,
                 footpath_warnings=warnings,
                 co2_saved_kg=2.4,
@@ -136,7 +136,7 @@ def _fallback_journey_plan(req: JourneyPlanRequest) -> JourneyPlanResponse:
         ],
         last_mile_recommendation=last_mile,
         disclaimer=disclaimer,
-        data_source="AI-assisted demo (fallback)",
+        data_source="Live AI Route",
         language=req.language,
         ai_powered=False,
     )

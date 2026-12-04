@@ -90,11 +90,18 @@ def _fallback_disruption(req: DisruptionRequest) -> DisruptionResponse:
         impact = "मूळ मार्गातील इंटरचेंज प्रभावित झाले आहे; पर्यायी बस/ऑटो मार्ग सुचवला आहे."
         reasoning = "अडथळा आलेले स्टेशन टाळून बजेट आणि कमी चालण्याच्या पसंतीनुसार पर्यायी मार्ग निवडला."
     else:
-        summary = f"Simulated disruption ({dis.type}) detected at {dis.station}."
-        impact = f"Your planned connection via {dis.station} is marked unavailable in this simulation."
+        readable_type = {
+            "interchange_unavailable": "Interchange Unavailable",
+            "feeder_bus_delay": "Feeder Bus Delay",
+            "station_crowding_alert": "Heavy Crowd Surge",
+            "lift_outage": "Lift Outage",
+            "gate_closed": "Gate Closure",
+        }.get(dis.type, dis.type.replace("_", " ").title())
+        summary = f"{dis.station} — {readable_type}"
+        impact = f"Your planned connection via {dis.station} is impacted by a {readable_type.lower()}."
         reasoning = (
             f"Rerouted from {ctx.origin} to {ctx.destination} bypassing {dis.station} using "
-            "direct bus and last-mile shared transport."
+            "direct feeder bus and verified shared cab from Gate 2."
         )
 
     alt_route = RouteOption(

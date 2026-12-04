@@ -30,6 +30,35 @@ export default function App() {
   const [journeyLoading, setJourneyLoading] = useState(false);
   const [journeyError, setJourneyError] = useState("");
   const [journeyResult, setJourneyResult] = useState(null);
+  const [rerouteNotice, setRerouteNotice] = useState("");
+
+  const handlePriyaDemo = () => {
+    setAccessibility(true);
+    setJourneyForm({
+      origin: "Katraj, Pune",
+      destination: "Hinjawadi Phase 1, Pune",
+      budget: 100,
+      preset: "accessibility",
+      preferences: {
+        minimize_walking: true,
+        prefer_fewer_transfers: true,
+        accessibility: true,
+        walking_preference: "low",
+        preferred_mode: "any",
+      },
+    });
+  };
+
+  const handleApplyReroute = (altRoute, summary) => {
+    setJourneyResult((prev) => ({
+      ...(prev || {}),
+      journey_summary: `Rerouted around disruption (${summary}).`,
+      routes: [altRoute],
+      ai_powered: true,
+    }));
+    setRerouteNotice(`Transit Lens / Disruption Agent → Auto-updated Smart Journey Planner (${altRoute.route_name})`);
+    scrollTo("planner");
+  };
 
   // Multilingual Voice + Camera Companion
   const [chatInput, setChatInput] = useState("");
@@ -77,6 +106,7 @@ export default function App() {
     }
     setJourneyLoading(true);
     setJourneyError("");
+    setRerouteNotice("");
     try {
       const data = await planJourney({
         origin: journeyForm.origin.trim(),
@@ -155,6 +185,7 @@ export default function App() {
           form={journeyForm}
           onChange={setJourneyForm}
           onSubmit={handlePlanJourney}
+          onPriyaDemo={handlePriyaDemo}
           loading={journeyLoading}
           error={journeyError}
         />
@@ -163,6 +194,8 @@ export default function App() {
           journeyResult={journeyResult}
           origin={journeyForm.origin}
           destination={journeyForm.destination}
+          budget={journeyForm.budget}
+          rerouteNotice={rerouteNotice}
           onTriggerDisruption={() => {
             setActiveFeature("disruption");
             scrollTo("features");
@@ -175,6 +208,7 @@ export default function App() {
           language={language}
           journeyForm={journeyForm}
           journeyResult={journeyResult}
+          onApplyReroute={handleApplyReroute}
         />
 
         {/* Section 5 / Footer: Multilingual Companion & About */}

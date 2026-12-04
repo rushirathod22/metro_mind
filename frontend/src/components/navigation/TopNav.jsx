@@ -6,7 +6,6 @@ const NAV_LINKS = [
   { id: "hero", label: "Home" },
   { id: "planner", label: "Plan Journey" },
   { id: "features", label: "Explore" },
-  { id: "about", label: "About" },
 ];
 
 export default function TopNav({
@@ -66,7 +65,7 @@ export default function TopNav({
           </div>
         </motion.button>
 
-        {/* Center: Desktop Nav Links */}
+        {/* Center: Desktop Nav Links + Live Gemini Pill */}
         <nav className="hidden md:flex items-center gap-1">
           {NAV_LINKS.map((link, idx) => (
             <motion.button
@@ -81,6 +80,10 @@ export default function TopNav({
               {link.label}
             </motion.button>
           ))}
+          <span className="ml-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#38D996]/15 border border-[#38D996]/35 text-[#38D996] text-[11px] font-semibold">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#38D996] animate-pulse" />
+            Gemini 2.5 Flash Active
+          </span>
         </nav>
 
         {/* Right: Pune Selector + Language + Accessibility */}

@@ -65,30 +65,30 @@ export default function HeroSection({ onPlanClick, onExploreClick }) {
         <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0B1020] via-[#0B1020]/60 to-transparent pointer-events-none" />
       </div>
 
-      {/* Hero Foreground Copy — cleanly framed on the left without colliding with the right-stage station */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 md:pt-12">
+      {/* Hero Foreground Copy with soft dark backdrop so text never clashes with the 3D train */}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 md:pt-10">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55 }}
-          className="max-w-lg space-y-5"
+          className="max-w-xl space-y-5 bg-slate-950/65 backdrop-blur-sm rounded-3xl p-6 sm:p-8 border border-white/10 shadow-2xl"
         >
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E83E8C]/20 backdrop-blur-md border border-[#E83E8C]/40 text-[#FF65B4] text-xs font-semibold tracking-widest uppercase">
             <Sparkles className="h-3.5 w-3.5" />
             URBAN MOBILITY INTELLIGENCE
           </div>
 
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#F8FAFC] leading-[1.08] drop-shadow-sm">
-            Your city.{" "}
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-5xl font-bold tracking-tight text-[#F8FAFC] leading-[1.08] drop-shadow-sm">
+            Pune&apos;s{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF65B4] via-[#E83E8C] to-[#B99AFF]">
-              Your route.
+              Smartest Way
             </span>{" "}
-            Your way.
+            Across Town.
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-200/90 max-w-md leading-relaxed">
-            Experience smarter urban journeys with AI-powered planning, transit understanding
-            and adaptive travel assistance.
+          <p className="text-sm sm:text-base text-slate-200/95 max-w-lg leading-relaxed">
+            Combine PMPML buses, Pune Metro, and verified last-mile pools—with live
+            Marathi/Hindi sign scanning, lift-aware routing, and voice guidance.
           </p>
 
           <div className="flex flex-wrap items-center gap-3.5 pt-2">
