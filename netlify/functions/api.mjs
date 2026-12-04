@@ -107,7 +107,9 @@ export default async (req) => {
   const path = url.pathname.replace(/^\/api\/v1/, "") || "/";
 
   if (req.method === "GET" && path === "/health") {
-    return json({ status: "healthy", service: "MetroMind", version: "1.0.0" });
+    const apiKey = typeof Netlify !== "undefined" ? Netlify.env.get("GEMINI_API_KEY") : process.env.GEMINI_API_KEY;
+    const gemini_configured = Boolean(apiKey && apiKey !== "your_gemini_api_key_here");
+    return json({ status: "healthy", service: "MetroMind", version: "1.0.0", gemini_configured });
   }
 
   if (req.method === "GET" && path === "/crowd") {

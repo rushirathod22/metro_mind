@@ -49,10 +49,13 @@ API_PREFIX = "/api/v1"
 
 @app.get(f"{API_PREFIX}/health", tags=["Health"])
 def health_check() -> dict:
+    key = settings.gemini_api_key.strip()
+    gemini_configured = bool(key and key != "your_gemini_api_key_here")
     return {
         "status": "healthy",
         "service": settings.app_name,
         "version": settings.app_version,
+        "gemini_configured": gemini_configured,
     }
 
 

@@ -83,8 +83,14 @@ export default function RouteVisualization({
             <h3 className="font-display text-lg font-semibold text-[#F8FAFC]">
               Interactive Route Visualization
             </h3>
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-[#E83E8C]/15 text-[#FF65B4] border-[#E83E8C]/35">
-              {journeyResult.ai_powered ? "LIVE AI ROUTE" : "LIVE AI ROUTE"}
+            <span
+              className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                journeyResult.ai_powered
+                  ? "bg-[#E83E8C]/15 text-[#FF65B4] border-[#E83E8C]/35"
+                  : "bg-[#FFBF69]/15 text-[#FFBF69] border-[#FFBF69]/35"
+              }`}
+            >
+              {journeyResult.ai_powered ? "LIVE GEMINI AI" : "DEMO FALLBACK (NO API KEY)"}
             </span>
           </div>
 
@@ -99,6 +105,14 @@ export default function RouteVisualization({
         </div>
 
         <p className="text-sm text-[#F8FAFC]">{journeyResult.journey_summary}</p>
+        {!journeyResult.ai_powered && (
+          <div className="p-3 rounded-xl bg-[#FFBF69]/10 border border-[#FFBF69]/30 text-xs text-[#FFBF69]">
+            Gemini API key is not configured — showing distance-based demo fallback. Add{" "}
+            <code className="px-1 py-0.5 rounded bg-[#0B1020]">GEMINI_API_KEY</code> in{" "}
+            <code className="px-1 py-0.5 rounded bg-[#0B1020]">metromind/backend/.env</code> (local)
+            or Netlify Environment Variables for live Gemini AI.
+          </div>
+        )}
         {journeyResult.last_mile_recommendation && (
           <p className="text-xs text-[#B99AFF]">
             Last-mile guidance: {journeyResult.last_mile_recommendation}

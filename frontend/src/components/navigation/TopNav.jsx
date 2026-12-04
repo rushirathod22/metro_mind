@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Accessibility, Globe, MapPin, Menu, TrainFront, X } from "lucide-react";
+import { checkHealth } from "../../services/api";
 
 const NAV_LINKS = [
   { id: "hero", label: "Home" },
@@ -18,6 +19,13 @@ export default function TopNav({
 }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [geminiActive, setGeminiActive] = useState(null);
+
+  useEffect(() => {
+    checkHealth()
+      .then((h) => setGeminiActive(Boolean(h?.gemini_configured)))
+      .catch(() => setGeminiActive(false));
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -80,9 +88,19 @@ export default function TopNav({
               {link.label}
             </motion.button>
           ))}
-          <span className="ml-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#38D996]/15 border border-[#38D996]/35 text-[#38D996] text-[11px] font-semibold">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#38D996] animate-pulse" />
-            Gemini 2.5 Flash Active
+          <span
+            className={`ml-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-semibold ${
+              geminiActive
+                ? "bg-[#38D996]/15 border-[#38D996]/35 text-[#38D996]"
+                : "bg-[#FFBF69]/15 border-[#FFBF69]/35 text-[#FFBF69]"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                geminiActive ? "bg-[#38D996] animate-pulse" : "bg-[#FFBF69]"
+              }`}
+            />
+            {geminiActive ? "Gemini 2.5 Flash Active" : "Demo Mode (No API Key)"}
           </span>
         </nav>
 
