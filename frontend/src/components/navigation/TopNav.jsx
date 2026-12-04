@@ -35,11 +35,10 @@ export default function TopNav({
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? "bg-[#0B1020]/90 backdrop-blur-xl border-b border-[#E83E8C]/20 shadow-lg shadow-[#070B16]/60"
-          : "bg-gradient-to-b from-[#0B1020]/70 to-transparent border-b border-transparent"
-      }`}
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${scrolled
+        ? "bg-[#0B1020]/92 backdrop-blur-xl border-b border-[#E83E8C]/25 shadow-lg shadow-[#070B16]/60"
+        : "bg-[#0B1020]/75 backdrop-blur-xl border-b border-white/10"
+        }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Left: Logo + Metro track symbol + Name */}
@@ -126,11 +125,10 @@ export default function TopNav({
             onClick={() => setAccessibility(!accessibility)}
             title="Toggle Accessibility Priority Mode"
             aria-label="Toggle Accessibility Priority Mode"
-            className={`p-2 rounded-xl border transition focus:outline-none focus:ring-2 focus:ring-[#E83E8C]/50 ${
-              accessibility
-                ? "bg-[#38D996]/15 border-[#38D996]/40 text-[#38D996]"
-                : "bg-[#151C30]/80 border-white/10 text-[#9CA3B8] hover:text-[#F8FAFC]"
-            }`}
+            className={`p-2 rounded-xl border transition focus:outline-none focus:ring-2 focus:ring-[#E83E8C]/50 ${accessibility
+              ? "bg-[#38D996]/15 border-[#38D996]/40 text-[#38D996]"
+              : "bg-[#151C30]/80 border-white/10 text-[#9CA3B8] hover:text-[#F8FAFC]"
+              }`}
           >
             <Accessibility className="h-4 w-4" />
           </button>
@@ -192,11 +190,10 @@ export default function TopNav({
               <button
                 type="button"
                 onClick={() => setAccessibility(!accessibility)}
-                className={`px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 ${
-                  accessibility
-                    ? "bg-[#38D996]/15 border-[#38D996]/40 text-[#38D996]"
-                    : "bg-[#151C30] border-white/10 text-[#9CA3B8]"
-                }`}
+                className={`px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 ${accessibility
+                  ? "bg-[#38D996]/15 border-[#38D996]/40 text-[#38D996]"
+                  : "bg-[#151C30] border-white/10 text-[#9CA3B8]"
+                  }`}
               >
                 <Accessibility className="h-3.5 w-3.5" />
                 {accessibility ? "Accessible On" : "Accessible"}

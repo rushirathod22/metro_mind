@@ -200,7 +200,8 @@ function PuneMetroTrain({ reducedMotion, isDay }) {
     if (reducedMotion) return;
     const t = state.clock.getElapsedTime();
     if (trainRef.current) {
-      trainRef.current.position.x = ((t * 2.1 + 16) % 34) - 17;
+      // Smoothly glides along the right/center stage so it stays sharp and visible
+      trainRef.current.position.x = Math.sin(t * 0.38) * 3.6 + 2.2;
     }
     if (pulseRef.current) {
       pulseRef.current.position.x = ((t * 4.8 + 16) % 34) - 17;
@@ -380,7 +381,7 @@ export default function MetroScene3D({ reducedMotion = false, mode = "day" }) {
       className="w-full h-full"
     >
       <color attach="background" args={[isDay ? "#7DD3FC" : "#1D234A"]} />
-      <fog attach="fog" args={[isDay ? "#DBEAFE" : "#2D285B", 24, 65]} />
+      {!isDay && <fog attach="fog" args={["#2D285B", 24, 65]} />}
 
       <hemisphereLight
         intensity={isDay ? 2.1 : 1.7}

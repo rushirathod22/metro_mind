@@ -70,15 +70,11 @@ export default function HeroSection({ onPlanClick, onExploreClick }) {
           <StaticHeroFallback isDay={isDay} />
         )}
 
-        {/* Adaptive readability wash + smooth bottom fade into #0B1020 */}
-        <div
-          className={`absolute inset-y-0 left-0 w-full md:w-1/2 pointer-events-none transition-colors duration-500 ${
-            isDay
-              ? "bg-gradient-to-r from-[#E0F2FE]/80 via-[#E0F2FE]/35 to-transparent"
-              : "bg-gradient-to-r from-[#0B1020]/75 via-[#0B1020]/30 to-transparent"
-          }`}
-        />
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0B1020] via-[#0B1020]/60 to-transparent pointer-events-none" />
+        {/* Only show subtle left scrim in Night Mode; Day Mode stays 100% crystal clear */}
+        {!isDay && (
+          <div className="absolute inset-y-0 left-0 w-full md:w-1/2 pointer-events-none bg-gradient-to-r from-[#0B1020]/75 via-[#0B1020]/30 to-transparent" />
+        )}
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0B1020] via-[#0B1020]/45 to-transparent pointer-events-none" />
       </div>
 
       {/* Top-Right 3D Day / Night Toggle */}
