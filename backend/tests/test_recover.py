@@ -27,9 +27,11 @@ def clean_recover_db():
             "potential_matches",
             "found_reports",
             "lost_reports",
+            "recover_users",
         ):
             conn.execute(f"DELETE FROM {tbl}")
         conn.commit()
+    init_recover_db()
     yield
 
 
