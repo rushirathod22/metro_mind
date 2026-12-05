@@ -6,6 +6,7 @@ import FloatingJourneySearch from "./components/journey/FloatingJourneySearch";
 import RouteVisualization from "./components/routes/RouteVisualization";
 import MobilityToolkit from "./components/features/MobilityToolkit";
 import RecoverPortal from "./components/recover/RecoverPortal";
+import AICallAndVisionPanel from "./components/calling/AICallAndVisionPanel";
 import { analyzeTransitImage, askAssistant, planJourney } from "./services/api";
 
 export default function App() {
@@ -190,7 +191,9 @@ export default function App() {
       />
 
       <main>
-        {pageMode === "recover" || pageMode === "notifications" ? (
+        {pageMode === "calling" ? (
+          <AICallAndVisionPanel />
+        ) : pageMode === "recover" || pageMode === "notifications" ? (
           <RecoverPortal
             initialView={pageMode === "notifications" ? "notifications" : "home"}
             onUnreadCountChange={setUnreadNotifications}

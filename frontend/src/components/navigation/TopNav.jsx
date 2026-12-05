@@ -8,6 +8,7 @@ const NAV_LINKS = [
   { id: "planner", label: "Plan Journey" },
   { id: "features", label: "Explore" },
   { id: "recover", label: "Lost & Found" },
+  { id: "calling", label: "AI Calling" },
   { id: "notifications", label: "Notifications" },
 ];
 
@@ -40,7 +41,7 @@ export default function TopNav({
 
   const scrollTo = (id) => {
     setMobileOpen(false);
-    if (id === "recover" || id === "notifications") {
+    if (id === "recover" || id === "notifications" || id === "calling") {
       if (onNavigate) onNavigate(id);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;

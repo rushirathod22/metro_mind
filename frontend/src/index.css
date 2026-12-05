@@ -83,3 +83,40 @@
 .metromind-dark-map .leaflet-control-attribution a {
   color: #FF65B4 !important;
 }
+
+/* Sathi AI Cosmic Calling Waveform */
+@keyframes sathiWave {
+  0%, 100% {
+    transform: scaleY(0.35);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1.15);
+    opacity: 1;
+  }
+}
+
+.sathi-wave-bar {
+  width: 6px;
+  height: 44px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #38BDF8 0%, #A855F7 55%, #E83E8C 100%);
+  transform: scaleY(0.35);
+  opacity: 0.45;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.sathi-wave-bar.active {
+  animation: sathiWave 0.95s ease-in-out infinite;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.65);
+}
+
+.sathi-wave-bar:nth-child(2) {
+  animation-delay: 0.14s;
+}
+.sathi-wave-bar:nth-child(3) {
+  animation-delay: 0.28s;
+}
+.sathi-wave-bar:nth-child(4) {
+  animation-delay: 0.42s;
+}

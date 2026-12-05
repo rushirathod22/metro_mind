@@ -92,3 +92,21 @@ export async function askAssistant(payload) {
   });
   return handleResponse(res, "Assistant is temporarily unavailable.");
 }
+
+export async function triggerTwilioCall(token, payload) {
+  const res = await fetch(`${API_BASE}/sharing/${encodeURIComponent(token)}/call-twilio`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(res, "Could not dispatch Twilio call and alerts.");
+}
+
+export async function analyzeAgentFrame(imageBase64) {
+  const res = await fetch(`${API_BASE}/agent/analyze-frame`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image_base64: imageBase64 }),
+  });
+  return handleResponse(res, "Could not analyze camera frame.");
+}

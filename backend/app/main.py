@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
-from app.routes import assistant, crowd, data_routes, disruption, journey, recover, ride_pool, transit_lens
+from app.routes import assistant, calling_agent, crowd, data_routes, disruption, journey, recover, ride_pool, transit_lens
 
 settings = get_settings()
 
@@ -66,6 +66,7 @@ app.include_router(crowd.router, prefix=API_PREFIX)
 app.include_router(ride_pool.router, prefix=API_PREFIX)
 app.include_router(assistant.router, prefix=API_PREFIX)
 app.include_router(data_routes.router, prefix=API_PREFIX)
+app.include_router(calling_agent.router, prefix=API_PREFIX)
 app.include_router(recover.passenger_router, prefix="/api")
 app.include_router(recover.staff_router, prefix="/api")
 app.include_router(recover.admin_router, prefix="/api")

@@ -32,3 +32,4 @@ backend/app/data/metromind_gtfs.db
 backend/app/data/gtfs/extracted/
 backend/app/data/metromind_recover.db
 backend/app/data/recover_private_uploads/
+backend/app/data/metromind_dispatch.db

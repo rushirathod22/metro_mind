@@ -83,7 +83,7 @@ def init_recover_db(db_path: Optional[Path] = None) -> None:
             if not existing:
                 conn.execute(
                     """
-                    INSERT INTO recover_users
+                    INSERT OR IGNORE INTO recover_users
                     (id, email, full_name, role, station_id, password_hash, is_demo, notification_consent, created_at)
                     VALUES (?, ?, ?, ?, ?, ?, 1, 1, ?)
                     """,
