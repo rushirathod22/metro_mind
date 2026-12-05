@@ -27,6 +27,8 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Generated / Large GTFS Artifacts (rebuilt via backend/scripts/import_gtfs.py)
+# Generated / Large GTFS & Recover Runtime Artifacts
 backend/app/data/metromind_gtfs.db
 backend/app/data/gtfs/extracted/
+backend/app/data/metromind_recover.db
+backend/app/data/recover_private_uploads/

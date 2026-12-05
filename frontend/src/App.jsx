@@ -5,6 +5,7 @@ import HeroSection from "./components/hero/HeroSection";
 import FloatingJourneySearch from "./components/journey/FloatingJourneySearch";
 import RouteVisualization from "./components/routes/RouteVisualization";
 import MobilityToolkit from "./components/features/MobilityToolkit";
+import RecoverPortal from "./components/recover/RecoverPortal";
 import { analyzeTransitImage, askAssistant, planJourney } from "./services/api";
 
 export default function App() {
@@ -12,6 +13,8 @@ export default function App() {
   const [language, setLanguage] = useState("English");
   const [accessibility, setAccessibility] = useState(false);
   const [activeFeature, setActiveFeature] = useState(null);
+  const [pageMode, setPageMode] = useState("main");
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   const [journeyForm, setJourneyForm] = useState({
     origin: "Katraj, Pune",
@@ -166,6 +169,17 @@ export default function App() {
         language={language}
         setLanguage={setLanguage}
         accessibility={accessibility}
+        pageMode={pageMode}
+        unreadNotifications={unreadNotifications}
+        onNavigate={(mode, scrollTarget) => {
+          setPageMode(mode);
+          if (mode === "main" && scrollTarget) {
+            setTimeout(() => {
+              const el = document.getElementById(scrollTarget);
+              if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 60);
+          }
+        }}
         setAccessibility={(val) => {
           setAccessibility(val);
           setJourneyForm((prev) => ({
@@ -176,6 +190,13 @@ export default function App() {
       />
 
       <main>
+        {pageMode === "recover" || pageMode === "notifications" ? (
+          <RecoverPortal
+            initialView={pageMode === "notifications" ? "notifications" : "home"}
+            onUnreadCountChange={setUnreadNotifications}
+          />
+        ) : (
+          <>
         <HeroSection
           onPlanClick={() => scrollTo("planner")}
           onExploreClick={() => scrollTo("features")}
@@ -297,6 +318,8 @@ export default function App() {
             </p>
           </footer>
         </section>
+          </>
+        )}
       </main>
     </div>
   );

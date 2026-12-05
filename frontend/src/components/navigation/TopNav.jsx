@@ -7,6 +7,8 @@ const NAV_LINKS = [
   { id: "hero", label: "Home" },
   { id: "planner", label: "Plan Journey" },
   { id: "features", label: "Explore" },
+  { id: "recover", label: "Lost & Found" },
+  { id: "notifications", label: "Notifications" },
 ];
 
 export default function TopNav({
@@ -16,6 +18,9 @@ export default function TopNav({
   setLanguage,
   accessibility,
   setAccessibility,
+  pageMode = "main",
+  onNavigate,
+  unreadNotifications = 0,
 }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -35,6 +40,15 @@ export default function TopNav({
 
   const scrollTo = (id) => {
     setMobileOpen(false);
+    if (id === "recover" || id === "notifications") {
+      if (onNavigate) onNavigate(id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (onNavigate && pageMode !== "main") {
+      onNavigate("main", id);
+      return;
+    }
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -83,9 +97,18 @@ export default function TopNav({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: 0.06 * idx }}
               onClick={() => scrollTo(link.id)}
-              className="px-4 py-2 rounded-xl text-sm font-medium text-[#9CA3B8] hover:text-[#F8FAFC] hover:bg-white/5 transition focus:outline-none focus:ring-2 focus:ring-[#E83E8C]/50"
+              className={`px-4 py-2 rounded-xl text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-[#E83E8C]/50 inline-flex items-center gap-1.5 ${
+                pageMode === link.id
+                  ? "bg-[#E83E8C]/20 text-[#FF65B4] border border-[#E83E8C]/40"
+                  : "text-[#9CA3B8] hover:text-[#F8FAFC] hover:bg-white/5"
+              }`}
             >
               {link.label}
+              {link.id === "notifications" && unreadNotifications > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E83E8C] text-white">
+                  {unreadNotifications}
+                </span>
+              )}
             </motion.button>
           ))}
           <span

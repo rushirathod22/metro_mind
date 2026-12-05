@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
-from app.routes import assistant, crowd, data_routes, disruption, journey, ride_pool, transit_lens
+from app.routes import assistant, crowd, data_routes, disruption, journey, recover, ride_pool, transit_lens
 
 settings = get_settings()
 
@@ -66,6 +66,9 @@ app.include_router(crowd.router, prefix=API_PREFIX)
 app.include_router(ride_pool.router, prefix=API_PREFIX)
 app.include_router(assistant.router, prefix=API_PREFIX)
 app.include_router(data_routes.router, prefix=API_PREFIX)
+app.include_router(recover.passenger_router, prefix="/api")
+app.include_router(recover.staff_router, prefix="/api")
+app.include_router(recover.admin_router, prefix="/api")
 
 # Serve built React frontend in production / Cloud Run single-service container
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend_dist"
