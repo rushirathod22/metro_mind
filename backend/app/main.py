@@ -71,7 +71,11 @@ app.include_router(recover.staff_router, prefix="/api")
 app.include_router(recover.admin_router, prefix="/api")
 
 # Serve built React frontend in production / Cloud Run single-service container
-FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend_dist"
+_DIST_CANDIDATES = [
+    Path(__file__).resolve().parents[1] / "frontend_dist",
+    Path(__file__).resolve().parents[2] / "frontend_dist",
+]
+FRONTEND_DIST = next((p for p in _DIST_CANDIDATES if p.exists()), _DIST_CANDIDATES[0])
 if FRONTEND_DIST.exists():
     assets_dir = FRONTEND_DIST / "assets"
     if assets_dir.exists():
